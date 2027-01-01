@@ -90,19 +90,19 @@ prova('anime in onda', async ({ p, A, id, nav, cerca, salva, chiave, db }) => {
   await id('scheda', 'am61323').click(); await A('meno1').click(); await nav('home'); await id('piu1', 'am61323').click(); vale('il +1 sull\'ultimo uscito non lo completa', (await db('titoli'))[0].s, 'corso')
   await cerca('vinland', 'am37521'); await A('f-sc').click(); await p.fill('#nx', '23'); await salva(); await p.waitForTimeout(300); await nav('home'); await id('piu1', 'am37521').click(); vale('il +1 sull\'ultimo episodio propone Completati', await p.textContent('.ov .sg [aria-pressed=true]'), 'Completati'); await salva(); await A('annulla').click(); await p.waitForTimeout(80); vale('annulla il completamento', (await db('titoli')).find(t => t.id === 'am37521').p, 23)
 }),
-prova('rewatch', async ({ p, A, id, nav, cerca, salva, db, toast, err }) => {
+prova('rewatch', async ({ voto, p, A, id, nav, cerca, salva, db, toast, err }) => {
   const H = () => p.evaluate(() => new Date().toLocaleDateString('sv')), oggi = await H(), ieri = gg(-1), x = async i => (await db('titoli')).find(t => t.id === i)
-  await cerca('vinland', 'am37521'); await A('f-s', 'completati').click(); await A('f-q', '2025').click(); await A('f-v', '9').click(); await A('f-m').click(); await salva()
+  await cerca('vinland', 'am37521'); await A('f-s', 'completati').click(); await A('f-q', '2025').click(); await voto(9.5); await salva()
   const prima = await x('am37521'); await nav('piu'); await p.fill('#cerca', 'vinl'); vale('gia\' nella lista: subito, prima della rete', await p.evaluate(() => [document.querySelector('#ris h2').textContent, document.querySelector('#ris .ri strong').textContent, document.querySelector('#ris .rv').textContent]), ['Già nella tua lista', 'Vinland Saga', 'Rivisto'])
   await p.waitForFunction(() => !/Cerco/.test(document.getElementById('ris').textContent)); vale('non compare due volte', await p.locator('#ris [data-id="am37521"][data-a="apri"], #ris [data-id="am37521"][data-a="rivisto"]').count(), 1)
   await A('rivisto').first().click(); vale('pannello del rewatch', [await p.textContent('.ov .bh small'), await p.locator('.ov .sg button').allTextContents(), /La prima: 9,5/.test(await p.textContent('.ov')), await A('f-u').count()], ['2ª volta. Resta fra i completati del 2025', ['Finito', 'Lo sto rivedendo'], true, 0])
-  await A('f-v', '8').click(); await salva(); let y = await x('am37521'); vale('rewatch registrato, la prima volta non cambia', [y.q, y.v, y.p, y.s, y.riv.map(z => [z.q, z.v])], [prima.q, prima.v, prima.p, 'completati', [[oggi, 8]]])
+  await voto(8); await salva(); let y = await x('am37521'); vale('rewatch registrato, la prima volta non cambia', [y.q, y.v, y.p, y.s, y.riv.map(z => [z.q, z.v])], [prima.q, prima.v, prima.p, 'completati', [[oggi, 8]]])
   await A('annulla').click(); await p.waitForTimeout(80); y = await x('am37521'); vale('annulla il rewatch', [y.riv, (await db('diario')).filter(v => v.r).length], [undefined, 0])
   // episodio per episodio
   await id('scheda', 'am37521').click(); await A('rivisto').click(); await A('f-s', 'corso').click(); await A('f-sc').click(); await p.fill('#nx', '3'); await salva(); await nav('home'); vale('in Continua col suo numero', [await p.locator('#vi .ri').count(), /Episodio 3 di 24/.test(await p.textContent('#vi .ri'))], [1, true])
   await id('piur', 'am37521').click(); y = await x('am37521'); vale('+1 del rewatch: episodi della prima volta intatti', [y.rp, y.p, y.s, y.q], [4, 24, 'completati', '2025'])
   await nav('io'); await A('lista', 'completati').click(); vale('resta nei completati del 2025', [await p.locator('#vi .ri').count(), /2025/.test(await p.textContent('#vi')), /rivedendo, episodio 4/.test(await p.textContent('#vi .ri'))], [1, true, true])
-  await id('scheda', 'am37521').click(); await A('menor').click(); vale('meno uno', (await x('am37521')).rp, 3); await A('piur').click(); await A('rivisto').click(); await A('f-sc').click(); await p.fill('#nx', '23'); await salva(); await A('piur').click(); await p.waitForSelector('.ov'); vale('all\'ultimo episodio chiede data e voto', [await p.textContent('.ov .sg [aria-pressed=true]'), (await x('am37521')).rp], ['Finito', 23]); await A('f-v', '10').click(); await salva()
+  await id('scheda', 'am37521').click(); await A('menor').click(); vale('meno uno', (await x('am37521')).rp, 3); await A('piur').click(); await A('rivisto').click(); await A('f-sc').click(); await p.fill('#nx', '23'); await salva(); await A('piur').click(); await p.waitForSelector('.ov'); vale('all\'ultimo episodio chiede data e voto', [await p.textContent('.ov .sg [aria-pressed=true]'), (await x('am37521')).rp], ['Finito', 23]); await voto(10); await salva()
   y = await x('am37521'); vale('finito il rewatch', [y.rp, y.ri, y.riv.length, y.riv[0].v, y.v], [undefined, undefined, 1, 10, 9.5]); vale('episodi del rewatch nel diario, totale giusto', (await db('diario')).filter(v => v.r && v.k === 'p').reduce((s, v) => s + v.b - v.a, 0), 24)
   // un rewatch vecchio registrato dopo prende il suo posto
   await A('rivisto').click(); await A('f-alt').click(); await p.selectOption('#fa', '2026').catch(() => 0); await salva(); y = await x('am37521'); vale('le volte vanno in ordine di data', [y.riv.map(z => z.q), /Visto 3 volte/.test(await p.textContent('#vi'))], [['2026', oggi], true])
@@ -134,11 +134,22 @@ prova('diario', async ({ p, A, id, nav, db }) => {
   vale('anni', await p.locator('#annoD option').allTextContents(), ['2026', '2025']); await p.selectOption('#annoD', '2025'); vale('diario del 2025', await leggi(), [['Dicembre 2025', '1 finito', '31mer | Dark 2023 | ★ 7Finito, episodi 8-10 | false | false', '30mar | Dark 2023 | Episodi 1-7 | false | false']])
   await p.locator('.dr').first().click(); await p.waitForSelector('.dr', { state: 'detached' }); vale('tocco: apre il titolo', /Dark/.test(await p.textContent('#vi')), true); await p.goBack(); await p.waitForSelector('.dr'); vale('indietro: torna allo stesso anno', await p.inputValue('#annoD'), '2025'); vale('niente scorrimento di lato', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
 }),
+prova('voto con le stelle', async ({ voto, p, c, A, id, cerca, salva, db }) => {
+  const n = () => p.textContent('#vn'), v = async () => (await db('titoli'))[0].v, box = () => p.locator('#vs').boundingBox()
+  await cerca('vinland', 'am37521'); await A('f-s', 'completati').click(); vale('senza voto invita a toccare, senza più e meno', [await n(), await A('f-vm').first().isVisible(), await A('f-v0').isVisible()], ['Tocca o scorri le stelle', false, false])
+  const avuti = []; for (let k = 1; k <= 10; k += .5) { await voto(k); avuti.push(await n()) } vale('ogni mezza stella da\' il suo voto', avuti, Array.from({ length: 19 }, (_, i) => String(1 + i / 2).replace('.', ',')))
+  await A('f-vm', '0.5').click(); vale('non supera 10', await n(), '10'); await A('f-vm', '-0.5').click(); vale('meno mezzo', await n(), '9,5'); await voto(1); await A('f-vm', '-0.5').click(); vale('non scende sotto 1', await n(), '1')
+  await A('f-q', '2025').click(); vale('cambiando data il voto resta', await n(), '1'); await A('f-v0').click(); vale('togli il voto', await n(), 'Tocca o scorri le stelle')
+  await p.locator('#vs').scrollIntoViewIfNeeded(); const r = await box(), y = r.y + r.height / 2, cdp = await c.newCDPSession(p), t = (type, x, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy }] })
+  await t('touchStart', r.x + r.width * .2, y); for (let i = 3; i <= 17; i++) await t('touchMove', r.x + r.width * i / 20 - 2, y); await t('touchEnd'); vale('scorrendo col dito', await n(), '8,5')
+  await t('touchStart', r.x + r.width * .2, y); for (let i = 1; i < 12; i++) await t('touchMove', r.x + r.width * .2, y - i * 12); await t('touchEnd'); await p.waitForTimeout(200); vale('scorrere il pannello passando sulle stelle non cambia il voto', await n(), '8,5')
+  await p.locator('#vs').focus(); await p.keyboard.press('ArrowRight'); vale('da tastiera', await n(), '9'); await salva(); vale('salvato', await v(), 9); await id('scheda', 'am37521').click().catch(() => 0); await A('apri').first().click(); vale('riaprendo si ritrova', await n(), '9'); await A('f-v0').click(); await salva(); vale('voto tolto', await v(), 0)
+}),
 prova('una sola scelta accesa', async ({ p, A, id, nav, cerca, salva, db, chiave }) => {
   // preme ogni pulsante di ogni gruppo di scelta: quello premuto si accende, e mai due insieme
   let premuti = 0; const male = [], conti = []
   const giro = async (dove, sel) => {
-    const prima = premuti, g = '.pis, .sg, .vt, .se, [role=group]', n = await p.locator(sel).locator(g).count()
+    const prima = premuti, g = '.pis, .sg, .se, [role=group]', n = await p.locator(sel).locator(g).count()
     for (let i = 0; i < n; i++) for (let k = 0; k < 40; k++) {
       const gr = p.locator(sel).locator(g).nth(i); if (!await gr.count()) break; const b = gr.locator('button[aria-pressed]:not([data-a="solofin"])'); if (k >= await b.count()) break
       const nome = await b.nth(k).textContent(); await b.nth(k).click(); premuti++; await p.waitForTimeout(15); const c = p.locator(sel).locator(g).nth(i); if (!await c.count()) continue
@@ -152,7 +163,7 @@ prova('una sola scelta accesa', async ({ p, A, id, nav, cerca, salva, db, chiave
   await nav('piu'); await A('filtro', 'tutto').first().click(); await p.fill('#cerca', 'vinl'); await A('rivisto').first().click(); const acc = () => p.locator('.ov .wr [aria-pressed=true]').allTextContents(); vale('si parte da Oggi', await acc(), ['Oggi']); await A('f-g').click(); vale('Un giorno spegne Oggi', await acc(), ['Un giorno']); await A('f-alt').click(); vale('Altro anno spegne il resto', await acc(), ['Altro anno'])
   await A('f-ok').click(); vale('anno non scelto: non salva di nascosto oggi', [await p.locator('.ov [role=alert]').textContent(), (await db('titoli')).find(x => x.id === 'am37521').riv], ['Scegli l\'anno, oppure tocca un altro pulsante.', undefined]); await A('f-g').click(); await p.fill('#fd', gg(-3)); vale('giorno scelto: resta solo quello', [(await acc()).length, await A('f-g').getAttribute('aria-pressed')], [1, 'true'])
   await A('f-alt').click(); vale('dal giorno ad Altro anno', await acc(), ['Altro anno']); await A('f-q', '').click(); vale('Non ricordo', await acc(), ['Non ricordo']); await A('f-g').click(); await A('f-ok').click(); vale('giorno non scelto: avvisa', await p.locator('.ov [role=alert]').count(), 1); await giro('data rewatch', '.ov .bc .wr >> xpath=..'); await A('f-s', 'completati').click(); await A('f-q', '2026').click(); await salva()
-  vale('mai due scelte accese', male, []); vale('pulsanti premuti', premuti > 60, true); console.log('   premuti', premuti, conti.join(', '))
+  vale('mai due scelte accese', male, []); vale('pulsanti premuti', premuti > 45, true); console.log('   premuti', premuti, conti.join(', '))
 }),
 prova('diario vivo', async ({ p, A, id, nav, cerca, salva, db }) => {
   const righe = async () => { await nav('io'); await A('vai', 'diario').click(); return (await p.locator('.dr .dt').allTextContents()).map(s => s.replace(/\s+/g, ' ').trim()) }

@@ -62,6 +62,7 @@ async function apri(o = {}) {
     s, b, c, p, err, url, o, A: (a, v) => p.locator(`[data-a="${a}"]${v === undefined ? '' : `[data-v="${v}"]`}`), id: (a, id) => p.locator(`#vi [data-a="${a}"][data-id="${id}"]:not([aria-hidden])`).first(),
     nav: v => p.click(`#nav [data-v="${v}"]`), toast: () => p.textContent('.to span'), stato: () => p.textContent('.ov .sg [aria-pressed=true]'),
     async cerca(q, id) { await H.nav('piu'); await p.fill('#cerca', q); await p.click(`#ris [data-id="${id}"]`); await p.waitForSelector('.ov .bs') },
+    async voto(v) { const l = p.locator('#vs'); await p.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0)))); await l.scrollIntoViewIfNeeded(); const r = await l.boundingBox(); await p.touchscreen.tap(r.x + r.width * (v - .25) / 10, r.y + r.height / 2) },
     salva: async () => { await p.click('[data-a="f-ok"]'); await p.waitForSelector('.ov', { state: 'detached' }); await p.waitForTimeout(60) },
     db: f => p.evaluate(async st => { const d = await new Promise(k => { const r = indexedDB.open('segnalibro'); r.onsuccess = () => k(r.result) }); const a = await new Promise(k => { const r = d.transaction(st).objectStore(st).getAll(); r.onsuccess = () => k(r.result) }); d.close(); return a }, f),
     async chiave() { await H.nav('io'); await H.A('vai', 'imp').click(); await p.fill('#chiave', 'giusta'); await H.A('chiave').click(); await p.waitForFunction(() => /funziona/.test(document.getElementById('esitoC')?.textContent)) },
