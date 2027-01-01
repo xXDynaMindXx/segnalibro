@@ -26,7 +26,7 @@ Il Grand Comics Database non risponde alle pagine web. `ponte/worker.js` fa da p
 
 Il codice si scrive una volta nelle impostazioni dell'app. Senza, il Worker rifiuta prima di contattare il sito dei fumetti.
 
-Si usa la versione 2 del servizio ([descrizione](https://www.comics.org/api/v2/schema/)), ancora in sviluppo: con l'account accetta 2.000 richieste al giorno. Ogni ricerca ne usa 2, più una per ogni anteprima (al massimo 12), e parte solo dal filtro Fumetti.
+Si usa la versione 2 del servizio ([descrizione](https://www.comics.org/api/v2/schema/)), ancora in sviluppo: con l'account accetta 2.000 richieste al giorno. Ogni ricerca ne usa 2, più una per ogni anteprima (al massimo 12, tre alla volta: una raffica lo fa fermare per qualche minuto), e parte solo dal filtro Fumetti. Le copertine passano dal Worker perché il sito rifiuta le immagini mostrate da altre pagine.
 
 ## Fonti e licenze
 

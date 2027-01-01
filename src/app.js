@@ -16,17 +16,21 @@ const mioMondo = x => mondoDi(x) === mondo
 
 // ---- copertine
 const URLS = new Map(), inCorso = new Set()
-let copF = 0        // anteprime dei fumetti chieste in questa ricerca: al massimo 12
+let copF = 0, copG = 0        // anteprime dei fumetti chieste in questa ricerca, al massimo 12, e numero della ricerca
 const cop = x => `<span class="co${x.c || T.has(x.id) ? '' : ' v'}" data-cop="${e(x.id)}"><b>${e(nome(x))}</b></span>`
-function mettiImg(el, u) { if (!el.isConnected) return; const i = new Image(); i.alt = ''; i.decoding = 'async'; i.onload = () => { if (!el.querySelector('img')) { el.append(i); el.classList.remove('v') } }; i.onerror = () => { const x = scheda(el.dataset.cop) || fo?.x; if (x?.c && u !== x.c && u[0] !== 'b') mettiImg(el, x.c); else el.classList.add('v') }; i.src = u }
+function mettiImg(el, u) { if (!el.isConnected) return; const i = new Image(); i.alt = ''; i.decoding = 'async'; i.onload = () => { if (!el.querySelector('img')) { el.append(i); el.classList.remove('v') } }; i.onerror = () => { const x = scheda(el.dataset.cop) || fo?.x; if (x?.c && !delGcd(x) && u !== x.c && u[0] !== 'b') mettiImg(el, x.c); else el.classList.add('v') }; i.src = u }
 async function disegnaCop(el) {
   const id = el.dataset.cop, x = scheda(id) || (fo?.x.id === id ? fo.x : null); if (!x || el.dataset.ok) return; el.dataset.ok = 1
   if (T.has(id)) {
     if (!URLS.has(id)) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(id)).catch(() => null); if (c && !URLS.has(id)) URLS.set(id, URL.createObjectURL(new Blob([c.b], { type: c.t }))) }
     if (URLS.has(id)) return mettiImg(el, URLS.get(id))
   }
-  if (!x.c && !T.has(id) && x.k === 'fumetti' && (ALB.has(x.id) || copF++ < 12)) { const c = await copertinaF(x).catch(() => ''); if (c) { x.mini = c; x.c = c.split('?')[0] } }
-  if (x.c) mettiImg(el, !T.has(id) && x.mini || x.c); else el.classList.add('v')
+  // il sito dei fumetti non lascia mostrare le sue immagini da fuori: si passa sempre dal ponte
+  if (delGcd(x) && !x.mia) {
+    const g = copG, c = attivoF() && (ALB.has(id) || !T.has(id) && copF++ < 12) ? await copertinaF(x, () => g === copG).catch(() => null) : null
+    if (!c) return el.classList.add('v'); if (!T.has(id) && c.c) x.c = c.c; return mettiImg(el, c.u)
+  }
+  if (x.c) mettiImg(el, x.c); else el.classList.add('v')
 }
 const occhio = new IntersectionObserver(l => { for (const o of l) if (o.isIntersecting) { occhio.unobserve(o.target); disegnaCop(o.target) } }, { rootMargin: '300px' })
 const guarda = r => { for (const c of r.querySelectorAll('[data-cop]')) if (!c.dataset.ok) occhio.observe(c) }
@@ -35,7 +39,8 @@ async function salvaCopertina(x) {
   if (!x.c || inCorso.has(x.id)) return
   inCorso.add(x.id)
   const c = await scaricaCopertina(x)
-  if (!c || !T.has(x.id)) return
+  if (!c) return inCorso.delete(x.id)
+  if (!T.has(x.id)) return
   await scrivi({ cop: [[x.id, c]] }).catch(nonSalvato); dimentica(x.id)
 }
 
@@ -174,7 +179,7 @@ let ferma = null, tc = 0
 function cercaF() {
   const q = C.q.trim(), ac = ferma; if (!q || !ac || !gruppi.fumetti) return
   const ok = l => { if (ac.signal.aborted) return; C.fumetti = Array.isArray(l) ? ricorda(l).map(x => x.id) : l; aggiornaRis() }
-  C.fumetti = 'attesa'; aggiornaRis(); copF = 0; if (q.length < 3) return ok([])
+  C.fumetti = 'attesa'; aggiornaRis(); copF = 0; copG++; if (q.length < 3) return ok([])
   cercaFumetti(q, ac.signal).then(ok, er => { if (er.tipo !== 'fermata') ok({ er: er.tipo || 'fonte' }); if (!er.tipo) console.error(er) })
 }
 function cerca(subito) {
@@ -258,7 +263,7 @@ function salva() {
   x.s = f.s; x.p = f.p; x.v = f.v || 0
   if (x.s === 'completati') { x.q = dataScelta(); x.p = totale(x) || f.p; if (prima?.s !== 'completati') annoU = x.q === giorno() ? 'oggi' : x.q } else { x.q = ''; if (x.s === 'iniziare') x.p = 0; if (unico(x)) x.p = 0 }
   if (x.pm != null && x.pm !== x.p) delete x.pm
-  const nuovo = !prima; if (nuovo) { x.uv = usciti(x); delete x.vuole; delete x.mini }
+  const nuovo = !prima; if (nuovo) { x.uv = usciti(x); delete x.vuole }
   const det = x.s === 'corso' && !unico(x) && x.p ? `, ${uno(x).toLowerCase()} ${x.p}` : ''
   cambia(prima, x, eventi(prima, x), `${nome(x)}: ${NS[x.s]}${det}`); via(); chiudi(); proteggi()
   if (nuovo) { VISTI.delete(x.id); salvaCopertina(x); arricchisci(x).then(n => applica(x.id, n), () => { }).then(() => salvaCopertina(T.get(x.id) || {})) }

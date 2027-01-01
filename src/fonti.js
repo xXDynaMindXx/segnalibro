@@ -174,11 +174,24 @@ async function cercaFumetti(q, signal) {
   }
   return [...visti.values()].sort((a, b) => b[0] - a[0] || a[1].y - b[1].y).slice(0, 60).map(a => a[1])
 }
-// la copertina sta negli albi: si chiede solo per i risultati che si vedono. L'indirizzo e' firmato e scade, percio' non si conserva
-const ALB = new Map()
-function copertinaF(x) {
-  const m = ALB.get(x.id); if (m && Date.now() - m.h < 24e4) return m.r
-  const r = daPonte(`/issues/?series=${x.id.slice(1)}&page_size=5`).then(d => (d.results || []).map(z => z.cover_url).find(u => /^https:\/\/files1\.comics\.org\//.test(u)) || ''); ALB.set(x.id, { h: Date.now(), r }); r.catch(() => ALB.delete(x.id)); return r
+// la copertina sta negli albi: si chiede solo per i risultati che si vedono
+const ALB = new Map(), codaF = []; let inCoda = 0
+const turno = () => inCoda < 3 ? (inCoda++, null) : new Promise(ok => codaF.push(ok)), libera = () => { const f = codaF.shift(); if (f) f(); else inCoda-- }
+// la prima copertina di una serie, gia' scaricata. Tre alla volta: se le domande arrivano a raffica il sito si ferma per qualche minuto
+function copertinaF(x, vale) {
+  const m = ALB.get(x.id); if (m) return m
+  const r = (async () => {
+    await turno()
+    try {
+      if (vale && !vale()) throw new Errore('fermata')
+      const r = await fetch(PONTE + '/cop?series=' + x.id.slice(1), { headers: { 'X-Codice': M.codice }, signal: AbortSignal.timeout?.(20000) })
+      if (r.status === 404) return null; if (!r.ok) throw new Errore(r.status === 429 ? 'troppe' : 'fonte')
+      const b = await r.blob(); return { b, u: URL.createObjectURL(b), c: r.headers.get('X-Copertina') || '' }
+    } finally { libera() }
+  })()
+  ALB.set(x.id, r); r.catch(() => ALB.delete(x.id))
+  if (ALB.size > 90) { const [k, v] = ALB.entries().next().value; ALB.delete(k); v.then(z => z && setTimeout(() => URL.revokeObjectURL(z.u), 5000), () => { }) }
+  return r
 }
 const delGcd = x => x.k === 'fumetti' && /^g\d/.test(x.id)
 
@@ -187,7 +200,7 @@ async function arricchisci(x, fresco) {
   const n = {}
   if (x.k === 'manga' && /^m\d/.test(x.id)) { const d = daManga((await prendi(MB + x.id.slice(1))).data); Object.assign(n, { nt: d.nt, us: d.us, gen: d.gen, trama: d.trama, tl: d.tl, c: d.c, c2: d.c2 }) }
   else if (delGcd(x) && attivoF()) {
-    if (!x.c) { const c = await copertinaF(x); if (c) n.c = c.split('?')[0] }
+    if (!x.c) { const c = await copertinaF(x); if (c?.c) n.c = c.c }
     if (fresco) { const d = await daPonte(`/series/${x.id.slice(1)}/`), q = d.issue_count || 0; n.n = d.year_ended ? q : 0; n.us = d.year_ended ? 0 : q; n.y2 = d.year_ended || 0 }
   }
   else if (x.tv && M.chiave) {
@@ -227,13 +240,12 @@ async function piccola(blob, lato = 400) {
 }
 async function scaricaCopertina(x) {
   let vie = [x.c, x.c2].filter(Boolean)
-  if (delGcd(x) && !x.mia) { if (!attivoF()) return null; const u = await copertinaF(x).catch(() => ''); if (!u) return null; vie = [PONTE + '/img?u=' + encodeURIComponent(u)] }
+  if (delGcd(x) && !x.mia) { if (!attivoF()) return null; const z = await copertinaF(x).catch(() => null); return z ? piccola(z.b).catch(() => null) : null }
   for (const u of vie) try {
-    const r = await fetch(u, { mode: 'cors', cache: 'no-store', ...(PONTE && u.startsWith(PONTE + '/') ? { headers: { 'X-Codice': M.codice } } : {}), signal: AbortSignal.timeout?.(20000) }); if (!r.ok) continue
+    const r = await fetch(u, { mode: 'cors', cache: 'no-store', signal: AbortSignal.timeout?.(20000) }); if (!r.ok) continue
     const b = await r.blob(); if (b.size > 2e7) continue
     return await piccola(b)
   } catch { }
-  if (delGcd(x)) return null
   if ('caches' in self) try { const c = await caches.open('segnalibro-copertine'); if (!await c.match(x.c)) await c.put(x.c, await fetch(x.c, { mode: 'no-cors' })) } catch { }
   return null
 }
