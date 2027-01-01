@@ -1,10 +1,14 @@
 // Passaggio per i fumetti: il Grand Comics Database non risponde alle pagine web, questo sì.
-// Gratis su Cloudflare Workers. Non salva niente, accetta solo la pagina di Segnalibro e passa solo letture.
-// Segreti (facoltativi, ma senza le richieste sono pochissime): GCD_EMAIL e GCD_PASSWORD
+// Gratis su Cloudflare Workers. Non salva niente e passa solo letture, solo a chi ha il codice:
+// senza, rifiuta prima di contattare il sito dei fumetti, così un estraneo non ne consuma le richieste.
+// Segreti: CODICE (almeno 12 caratteri, lo stesso da scrivere nell'app), GCD_EMAIL e GCD_PASSWORD
 const PAGINA = 'https://xxdynamindxx.github.io', GCD = 'https://www.comics.org/api/', GIORNO = 86400
+// confronta le impronte, così il tempo di risposta non dice quanto del codice è giusto
+const impronta = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))
+async function uguali(a, b) { const [x, y] = await Promise.all([impronta(a), impronta(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return !d }
 export default {
   async fetch(q, env) {
-    const u = new URL(q.url), pagina = env?.PAGINA || PAGINA, conto = !!(env?.GCD_EMAIL && env?.GCD_PASSWORD)
+    const u = new URL(q.url), pagina = env?.PAGINA || PAGINA, conto = !!(env?.GCD_EMAIL && env?.GCD_PASSWORD), codice = (env?.CODICE || '').trim()
     const H = { 'Access-Control-Allow-Origin': pagina, Vary: 'Origin', 'X-Content-Type-Options': 'nosniff' }
     const dico = (s, d) => new Response(JSON.stringify(d), { status: s, headers: { ...H, 'Content-Type': 'application/json; charset=utf-8' } }), no = (s, m) => dico(s, { errore: m })
     const chiedi = (x, tipo, tempo) => {
@@ -14,13 +18,16 @@ export default {
     }
     if (q.method !== 'GET' && q.method !== 'OPTIONS') return no(405, 'solo lettura')
     try {
-      // aperto a mano nel browser: dice se è tutto a posto
-      if (u.pathname === '/') {
-        const r = await chiedi(GCD + 'series/71071/?format=json', 'application/json', 60)
-        return dico(200, { segnalibro: 2, conto, fumetti: r.ok ? 'tutto a posto' : r.status === 401 || r.status === 403 ? 'email o password non accettate (' + r.status + ')' : 'il sito dei fumetti ha risposto ' + r.status })
-      }
+      // aperto a mano nel browser: dice solo se i segreti ci sono, senza contattare nessuno
+      if (u.pathname === '/') return dico(200, { segnalibro: 3, pronto: conto && codice.length >= 12, manca: [!env?.GCD_EMAIL && 'GCD_EMAIL', !env?.GCD_PASSWORD && 'GCD_PASSWORD', codice.length < 12 && (codice ? 'CODICE più lungo, almeno 12 caratteri' : 'CODICE')].filter(Boolean) })
       if (q.headers.get('Origin') !== pagina) return no(403, 'pagina non ammessa')
-      if (q.method === 'OPTIONS') return new Response(null, { headers: { ...H, 'Access-Control-Allow-Methods': 'GET' } })
+      if (q.method === 'OPTIONS') return new Response(null, { headers: { ...H, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'X-Codice', 'Access-Control-Max-Age': '86400' } })
+      if (codice.length < 12) return no(503, 'manca il segreto CODICE')
+      if (!await uguali((q.headers.get('X-Codice') || '').trim(), codice)) return no(401, 'codice sbagliato')
+      if (u.pathname === '/prova') {
+        const r = await chiedi(GCD + 'series/71071/?format=json', 'application/json', 60)
+        return dico(200, { ok: r.ok, stato: r.status })
+      }
       const id = u.searchParams.get('id') || '', numero = /^\d{1,9}$/.test(id)
       let r, tipo = 'application/json', tempo = GIORNO
       if (u.pathname === '/cerca') {

@@ -38,7 +38,7 @@ async function apri(o = {}) {
     const u = new URL(r.request().url()); rete.n.push(u.href); if (o.senza) return r.abort()
     if (u.hostname === 'api4.thetvdb.com') return r.fulfill(tvdb(u, r.request(), o))
     if (u.hostname === 'api.mangabaka.org') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: vero(u.href) })
-    if (u.hostname === 'ponte.prova') { const w = await (await WORKER).fetch(new Request(u.href, { headers: { Origin: 'https://xxdynamindxx.github.io' } }), {}); (o.chiesteF ||= []).push(u.pathname + u.search); return r.fulfill({ status: w.status, headers: { 'content-type': w.headers.get('content-type'), 'access-control-allow-origin': '*' }, body: Buffer.from(await w.arrayBuffer()) }) }
+    if (u.hostname === 'ponte.prova') { const w = await (await WORKER).fetch(new Request(u.href, { method: r.request().method(), headers: { Origin: 'https://xxdynamindxx.github.io', 'X-Codice': r.request().headers()['x-codice'] || '' } }), { CODICE: 'codice-di-prova' }); if (w.status === 200) (o.chiesteF ||= []).push(u.pathname + u.search); return r.fulfill({ status: w.status, headers: { 'content-type': w.headers.get('content-type'), 'access-control-allow-origin': '*', 'access-control-allow-headers': 'X-Codice' }, body: Buffer.from(await w.arrayBuffer()) }) }
     if (o.vere && !/\/[ps]\/\d/.test(u.pathname)) { let b; try { b = vero(u.href) } catch { return r.abort() } return r.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: b }) }
     return r.fulfill({ status: 200, contentType: 'image/png', headers: o.noCors ? { 'access-control-allow-origin': 'https://altro.it' } : { 'access-control-allow-origin': '*' }, body: JPG })
   })

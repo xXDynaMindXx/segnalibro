@@ -29,7 +29,10 @@ prova('novità', async ({ p, A, nav, cerca, salva, chiave, db }) => {
 }),
 prova('fumetti col ponte', async ({ p, A, nav, salva, db, o }) => {
   const T1 = { timeout: 60000 }, primi = async (q, n) => { await p.fill('#cerca', q); await p.waitForTimeout(1000); await p.waitForFunction(() => !/Cerco/.test(document.getElementById('ris').textContent), null, T1); return (await p.locator('#ris .ti').allTextContents()).slice(0, n) }
-  await nav('piu'); await p.fill('#cerca', 'watchmen'); await p.waitForTimeout(1500); vale('da Tutto il sito dei fumetti non viene chiamato', o.chiesteF || [], [])
+  await nav('piu'); await A('filtro', 'fumetti').first().click(); await p.fill('#cerca', 'watchmen'); await p.locator('#ris', { hasText: 'serve il codice' }).waitFor(); vale('senza codice nessuna richiesta', o.chiesteF || [], [])
+  const cod = async k => { await p.fill('#codice', k); await A('codice').click(); await p.waitForFunction(() => /sbagliato|funziona/.test(document.getElementById('esitoF').textContent), null, T1); return p.textContent('#esitoF') }
+  await p.fill('#cerca', ''); await A('filtro', 'tutto').first().click(); await nav('io'); await A('vai', 'imp').click(); vale('codice sbagliato', /^Codice sbagliato/.test(await cod('un-altro-codice')), true); vale('e non arriva al sito', o.chiesteF || [], []); vale('codice giusto', /funziona/.test(await cod(' codice-di-prova ')), true); o.chiesteF = []
+  await nav('piu'); await A('filtro', 'tutto').first().click(); await p.fill('#cerca', 'watchmen'); await p.waitForTimeout(1500); vale('da Tutto il sito dei fumetti non viene chiamato', o.chiesteF || [], [])
   await p.locator('#ris [data-a=filtro][data-v=fumetti]').click(); const t = p.locator('#ris .ti', { hasText: /^Watchmen.*1986-1987, Stati Uniti, 12 numeri/ }).first(); await t.waitFor(T1); await t.locator('img').waitFor(T1); await t.click(); await A('f-s', 'completati').click(); await salva(); await p.waitForTimeout(2500)
   const x = (await db('titoli'))[0]; vale('fumetto, con copertina', [x.t, x.y, x.y2, x.paese, x.n, x.p, /files1\.comics\.org/.test(x.c)], ['Watchmen', 1986, 1987, 'Stati Uniti', 12, 12, true]); vale('copertina sul telefono', (await db('copertine')).length, 1)
   vale('anteprime: al massimo 9 serie', new Set(o.chiesteF.filter(u => u.startsWith('/albo'))).size <= 27, true)

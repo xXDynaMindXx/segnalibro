@@ -20,9 +20,11 @@ Il Grand Comics Database non risponde alle pagine web. `ponte/worker.js` fa da p
 
 1. Crea un account gratuito su [comics.org](https://www.comics.org/accounts/register/).
 2. Su [dash.cloudflare.com](https://dash.cloudflare.com) crea un Worker, sostituisci il suo codice con quello di `ponte/worker.js` e pubblica.
-3. Nelle impostazioni del Worker aggiungi due segreti: `GCD_EMAIL` e `GCD_PASSWORD`. Mai qui.
-4. Apri l'indirizzo che finisce con `workers.dev`: deve dire `tutto a posto`.
+3. Nelle impostazioni del Worker aggiungi tre segreti: `GCD_EMAIL`, `GCD_PASSWORD` e `CODICE`, inventato, di almeno 12 caratteri. Mai qui.
+4. Apri l'indirizzo che finisce con `workers.dev`: deve dire `"pronto":true`.
 5. Scrivi quell'indirizzo in `PONTE`, in `src/fonti.js`. Se è vuoto, i fumetti si aggiungono solo a mano.
+
+Il codice si scrive una volta nelle impostazioni dell'app. Senza, il Worker rifiuta prima di contattare il sito dei fumetti.
 
 Il sito accetta poche richieste, circa 200 all'ora con l'account: per questo i fumetti si cercano solo dal loro filtro e le anteprime sono al massimo 9 per ricerca.
 

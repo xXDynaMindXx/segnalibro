@@ -140,13 +140,15 @@ async function cercaManga(q, signal) {
 // ---- Fumetti: il sito non accetta chiamate dalle pagine web, serve il ponte
 const PAESI = { it: 'Italia', us: 'Stati Uniti', fr: 'Francia', gb: 'Regno Unito', es: 'Spagna', de: 'Germania', be: 'Belgio', br: 'Brasile', jp: 'Giappone', ca: 'Canada', nl: 'Paesi Bassi', ar: 'Argentina', mx: 'Messico', se: 'Svezia', dk: 'Danimarca', no: 'Norvegia', fi: 'Finlandia', pt: 'Portogallo', au: 'Australia' }
 const PONTE = ''        // indirizzo del Worker di ponte/worker.js; vuoto = fumetti solo a mano
-const ponte = p => PONTE + p
+const attivoF = () => !!(PONTE && M.codice)
+// il codice impedisce agli estranei di consumare le poche richieste concesse dal sito dei fumetti
+const daPonte = (p, o = {}) => prendi(PONTE + p, { attesa: 25000, ...o, headers: { 'X-Codice': o.codice || M.codice } }).catch(er => { if (er.tipo === 'chiave') throw new Errore('codice'); throw er })
 const ART = /^(il|lo|la|l|i|gli|le|the|a|an|un|uno|una|les|el|los|las|der|die|das|de|het|o|os|as) /
 const ordine = s => norm(String(s).replace(/['’]/g, ' ')).replace(ART, '')
 const PAG = new Map()
 function paginaF(t, n, signal) {
   const k = n + '|' + t; if (PAG.has(k)) return PAG.get(k)
-  const r = prendi(ponte(`/cerca?q=${encodeURIComponent(t)}&p=${n}`), { signal, attesa: 25000 }).then(d => ({ tot: d.count || 0, l: d.results || [] })); PAG.set(k, r); r.catch(() => PAG.delete(k)); return r
+  const r = daPonte(`/cerca?q=${encodeURIComponent(t)}&p=${n}`, { signal }).then(d => ({ tot: d.count || 0, l: d.results || [] })); PAG.set(k, r); r.catch(() => PAG.delete(k)); return r
 }
 // Il sito trova chi contiene il testo e lo da' in ordine alfabetico, 50 per pagina: per "Batman" sono 76 pagine.
 // Se sono poche si leggono tutte, altrimenti si cerca (6 alla volta) la pagina dove i nomi cominciano proprio cosi'
@@ -161,6 +163,7 @@ async function tutteF(t, signal) {
 }
 const ALIAS = [[/\bspider ?man\b/i, 'Spider-Man'], [/\bx ?men\b/i, 'X-Men'], [/\bant ?man\b/i, 'Ant-Man'], [/\bx ?force\b/i, 'X-Force'], [/\bshe ?hulk\b/i, 'She-Hulk']]
 async function cercaFumetti(q, signal) {
+  if (!attivoF()) throw new Errore('codice')
   q = q.replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim(); for (const [a, b] of ALIAS) q = q.replace(a, b)
   let l = await tutteF(q, signal)
   const w = q.split(/[\s:,.–-]+/).filter(Boolean)
@@ -186,8 +189,8 @@ const contaF = d => new Set((d.issue_descriptors || []).map(z => z.replace(/\s*\
 // la copertina sta nell'albo: si chiede solo per i risultati che si vedono
 const ALB = new Map()
 async function copertinaF(x) {
-  if (!PONTE || !x.albi?.length) return ''
-  if (!ALB.has(x.id)) { const r = (async () => { for (const i of x.albi) { const d = await prendi(ponte('/albo?id=' + i), { attesa: 25000 }); if (/^https:\/\/files1\.comics\.org\//.test(d.cover)) return d.cover } return '' })(); ALB.set(x.id, r); r.catch(() => ALB.delete(x.id)) }
+  if (!attivoF() || !x.albi?.length) return ''
+  if (!ALB.has(x.id)) { const r = (async () => { for (const i of x.albi) { const d = await daPonte('/albo?id=' + i); if (/^https:\/\/files1\.comics\.org\//.test(d.cover)) return d.cover } return '' })(); ALB.set(x.id, r); r.catch(() => ALB.delete(x.id)) }
   return ALB.get(x.id)
 }
 
@@ -195,9 +198,9 @@ async function copertinaF(x) {
 async function arricchisci(x, fresco) {
   const n = {}
   if (x.k === 'manga' && /^m\d/.test(x.id)) { const d = daManga((await prendi(MB + x.id.slice(1))).data); Object.assign(n, { nt: d.nt, us: d.us, gen: d.gen, trama: d.trama, tl: d.tl, c: d.c, c2: d.c2 }) }
-  else if (x.k === 'fumetti' && /^g\d/.test(x.id) && PONTE) {
+  else if (x.k === 'fumetti' && /^g\d/.test(x.id) && attivoF()) {
     if (!x.c) { const c = await copertinaF(x); if (c) n.c = c }
-    if (fresco) { const d = await prendi(ponte('/serie?id=' + x.id.slice(1)), { attesa: 25000 }), q = contaF(d); n.n = d.year_ended ? q : 0; n.us = d.year_ended ? 0 : q; n.y2 = d.year_ended || 0 }
+    if (fresco) { const d = await daPonte('/serie?id=' + x.id.slice(1)), q = contaF(d); n.n = d.year_ended ? q : 0; n.us = d.year_ended ? 0 : q; n.y2 = d.year_ended || 0 }
   }
   else if (x.tv && M.chiave) {
     if (!x.trama || x.tl === 'eng' || x.k !== 'anime' && !x.tl) Object.assign(n, await trama(x))
@@ -216,7 +219,7 @@ async function arricchisci(x, fresco) {
 // quanto spesso riguardare una scheda, in ore; 0 = mai
 function ogni(x) {
   if (x.man || unico(x) && !(x.esce > giorno())) return 0
-  if (x.k === 'fumetti') return PONTE && x.s === 'corso' && /^g\d/.test(x.id) && !x.n ? 24 * 7 : 0
+  if (x.k === 'fumetti') return attivoF() && x.s === 'corso' && /^g\d/.test(x.id) && !x.n ? 24 * 7 : 0
   if (x.s === 'corso') return 12
   if (x.s === 'iniziare') return prossimo(x) || x.att || x.k === 'serie' && !x.n ? 24 : 24 * 30
   if (x.s === 'completati' && x.k === 'serie') return 24 * 7
@@ -235,9 +238,9 @@ async function piccola(blob, lato = 400) {
   } finally { URL.revokeObjectURL(u) }
 }
 async function scaricaCopertina(x) {
-  const vie = [x.c, x.c2, PONTE && /^https:\/\/files1\.comics\.org\//.test(x.c) && ponte('/img?u=' + encodeURIComponent(x.c))].filter(Boolean)
+  const vie = [x.c, x.c2, attivoF() && /^https:\/\/files1\.comics\.org\//.test(x.c) && PONTE + '/img?u=' + encodeURIComponent(x.c)].filter(Boolean)
   for (const u of vie) try {
-    const r = await fetch(u, { mode: 'cors', cache: 'no-store', signal: AbortSignal.timeout?.(20000) }); if (!r.ok) continue
+    const r = await fetch(u, { mode: 'cors', cache: 'no-store', ...(PONTE && u.startsWith(PONTE + '/') ? { headers: { 'X-Codice': M.codice } } : {}), signal: AbortSignal.timeout?.(20000) }); if (!r.ok) continue
     const b = await r.blob(); if (b.size > 2e7) continue
     return await piccola(b)
   } catch { }
