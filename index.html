@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QfSMm62wyfSK2abU7XezVTw0JKxvdq22Pzi1KpFpjvU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xdpVn7xkBeoLNCiG5+OyxOkRyBvUbZDorlpsKjP/oKI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#16181d">
@@ -99,7 +99,7 @@ const due = n => String(n).padStart(2, '0')
 const giorno = (d = new Date()) => `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}`
 const T = new Map()          // titoli: id -> scheda
 let D = []                   // diario: ogni cambio di avanzamento o di stato, con la data
-let M = { nome: '', frase: '', visto: {}, novita: [], chiave: '', ponte: '', copia: '', dopoCopia: 0 }
+let M = { nome: '', frase: '', visto: {}, novita: [], chiave: '', copia: '', dopoCopia: 0 }
 let db
 const canale = 'BroadcastChannel' in self ? new BroadcastChannel('segnalibro') : null
 const prom = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
@@ -214,7 +214,7 @@ function eventi(prima, dopo) {
 async function faiCopia() {
   const foto = {}
   for (const x of T.values()) if (x.mia) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(x.id)); if (c) foto[x.id] = await inTesto(c) }
-  const { chiave, ponte, gettone, ...m } = M
+  const { chiave, gettone, ...m } = M
   return JSON.stringify({ tipo: 'segnalibro', versione: 1, fatta: new Date().toISOString(), meta: m, titoli: [...T.values()], diario: D, foto })
 }
 const inTesto = c => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(new Blob([c.b], { type: c.t })) })
@@ -245,7 +245,7 @@ async function ripristina(c) {
   await leggiTutto(); ultimoI = D.reduce((m, e) => Math.max(m, e.i), 0); avviso = null
 }
 
-// ---------- fonti: elenco anime (nell'app), TheTVDB, MangaBaka, Grand Comics Database (col ponte)
+// ---------- fonti: elenco anime (nell'app), TheTVDB, MangaBaka. I fumetti si aggiungono a mano
 class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo = tipo } }
 async function prendi(u, o = {}) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), o.attesa || 15000)
@@ -384,24 +384,10 @@ async function cercaManga(q, signal) {
   return (r.data || []).filter(d => d.state === 'active' && d.type !== 'novel' && d.content_rating !== 'pornographic').map((d, i) => { const x = daManga(d), n = [norm(x.t), norm(x.o || ''), ...(d.titles || []).map(t => norm(t.title))], po = d.popularity?.global?.current; return [(n.includes(k) ? 40 : n.some(z => z.startsWith(k)) ? 20 : 0) + (po ? Math.max(0, 25 - Math.log2(po) * 2) : 0) - i * .8, x] }).sort((a, b) => b[0] - a[0]).map(a => a[1])
 }
 
-// ---- Fumetti: il sito non accetta chiamate dalle pagine web, serve il ponte
-const PAESI = { it: 'Italia', us: 'Stati Uniti', fr: 'Francia', gb: 'Regno Unito', es: 'Spagna', de: 'Germania', be: 'Belgio', br: 'Brasile', jp: 'Giappone', ca: 'Canada', nl: 'Paesi Bassi', ar: 'Argentina', mx: 'Messico', se: 'Svezia', dk: 'Danimarca', no: 'Norvegia', fi: 'Finlandia', pt: 'Portogallo', au: 'Australia' }
-const ponte = p => M.ponte.replace(/\/+$/, '') + p
-async function cercaFumetti(q, signal) {
-  if (!M.ponte) throw new Errore('ponte')
-  const r = await prendi(ponte('/cerca?q=' + encodeURIComponent(q)), { signal, attesa: 25000 }), k = norm(q)
-  return (r.results || []).map(d => {
-    const id = +(d.api_url.match(/series\/(\d+)/) || [])[1], n = new Set((d.issue_descriptors || []).map(z => z.replace(/\s*\[.*$/, '').trim())).size || d.active_issues?.length || 0
-    const p = (norm(d.name) === k ? 40 : norm(d.name).startsWith(k) ? 20 : 0) + ({ it: 25, us: 14, fr: 4, gb: 4 }[d.country] || 0) + Math.min(15, n / 4)
-    return [p, { id: 'g' + id, k: 'fumetti', t: d.name, y: d.year_began || 0, n: d.year_ended ? n : 0, us: d.year_ended ? 0 : n, s: '', p: 0, v: 0, q: '', gen: [], paese: PAESI[d.country] || (d.country || '').toUpperCase(), albi: (d.active_issues || []).slice(0, 3).map(z => +(z.match(/issue\/(\d+)/) || [])[1]).filter(Boolean) }]
-  }).filter(a => a[1].id !== 'gNaN').sort((a, b) => b[0] - a[0]).slice(0, 40).map(a => a[1])
-}
-
 // ---------- dettagli dopo l'aggiunta e aggiornamenti periodici. Cambia solo cio' che viene dalla fonte
 async function arricchisci(x, fresco) {
   const n = {}
   if (x.k === 'manga' && /^m\d/.test(x.id)) { const d = daManga((await prendi(MB + x.id.slice(1))).data); Object.assign(n, { nt: d.nt, us: d.us, gen: d.gen, trama: d.trama, tl: d.tl, c: d.c, c2: d.c2 }) }
-  else if (x.k === 'fumetti' && x.albi?.length && !x.c && M.ponte) { for (const i of x.albi) { const d = await prendi(ponte('/albo?id=' + i), { attesa: 25000 }); if (/^https:\/\//.test(d.cover)) { n.c = d.cover; break } } }
   else if (x.tv && M.chiave) {
     if (!x.trama || x.tl === 'eng' || x.k !== 'anime' && !x.tl) Object.assign(n, await trama(x))
     if (x.k === 'film') { const d = (await tv(`/movies/${x.tv[0]}/extended?short=true`)).data; if (d.runtime) n.dur = d.runtime; n.gen = (d.genres || []).map(g => GENT[g.name] || g.name); if (d.first_release?.date) n.esce = d.first_release.date.slice(0, 10) }
@@ -438,7 +424,7 @@ async function piccola(blob, lato = 400) {
   } finally { URL.revokeObjectURL(u) }
 }
 async function scaricaCopertina(x) {
-  const vie = [x.c, x.c2, M.ponte && ponte('/img?u=' + encodeURIComponent(x.c))].filter(Boolean)
+  const vie = [x.c, x.c2].filter(Boolean)
   for (const u of vie) try {
     const r = await fetch(u, { mode: 'cors', cache: 'no-store', signal: AbortSignal.timeout?.(20000) }); if (!r.ok) continue
     const b = await r.blob(); if (b.size > 2e7) continue
@@ -455,10 +441,10 @@ const virg = n => String(n).replace('.', ',')
 const IC = { home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z', ind: 'M20 12H5M11 5l-7 7 7 7', len: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21', piu: 'M12 4v16M4 12h16', nov: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', io: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-5 4-7 8-7s8 2 8 7', cuore: 'M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.700-9 11.700z', imp: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5' }
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`
 const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5-7 5z"/></svg>'
-const VERSIONE = '1.0.0'
+const VERSIONE = '1.0.1'
 
 let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false
-const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
+const C = { q: '', anime: null, manga: null, fs: null }      // la ricerca in Aggiungi resta com'era
 const VISTI = new Map()                                                    // schede trovate ma non ancora aggiunte
 const scheda = id => T.get(id) || VISTI.get(id)
 const ricorda = l => { for (const x of l) if (!T.has(x.id)) VISTI.set(x.id, x); return l }
@@ -558,7 +544,7 @@ const SCH = {
     const g = Object.entries(gen).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = Math.max(1, ...mesi), perK = Object.keys(NK).map(k => [NK[k], fin.filter(x => x.k === k).length]).filter(a => a[1]), ore = Math.round(min / 60), b = (v, t) => v > 0 ? `<div><b>${v.toLocaleString('it-IT')}</b>${t}</div>` : ''
     return `${indietro('Statistiche')}${pill(annoS, [['sempre', 'Sempre'], ...anni.map(a => [a, a])], 'anno')}<h2>${annoS === 'sempre' ? 'In tutto' : 'Nel ' + annoS}</h2><div class="nb">${b(ore, ore === 1 ? 'ora guardata' : 'ore guardate')}${b(n.ep, n.ep === 1 ? 'episodio' : 'episodi')}${b(n.film, 'film')}${b(n.cap, n.cap === 1 ? 'capitolo' : 'capitoli')}${b(n.vol, n.vol === 1 ? 'volume' : 'volumi')}${b(n.num, n.num === 1 ? 'albo' : 'albi')}${b(fin.length, fin.length === 1 ? 'completato' : 'completati')}${vt.length ? `<div><b>${virg(+(vt.reduce((s, x) => s + x.v, 0) / vt.length).toFixed(1))}</b>voto medio</div>` : ''}</div>${!fin.length && !min && !Object.values(n).some(v => v) ? '<p class="m">Ancora niente da contare.</p>' : ''}${perK.length ? `<h2>Completati per tipo</h2>${perK.map(([k, v]) => `<div class="st"><span>${k}</span><span>${v}</span><div class="ba"><i style="width:${v / fin.length * 100}%"></i></div></div>`).join('')}` : ''}${annoS !== 'sempre' && mx && mesi.some(v => v) ? `<h2>Completati per mese</h2><div class="mesi">${mesi.map((v, i) => `<div aria-label="${MESI[i]}: ${v}"><em>${v || ''}</em><i style="height:${Math.round(v / mx * 90)}px"></i>${MESI[i][0].toUpperCase()}</div>`).join('')}</div>` : ''}${g.length ? `<h2>Generi dei completati</h2>${g.map(([k, v]) => `<div class="st"><span>${e(k)}</span><span>${v}</span><div class="ba"><i style="width:${v / g[0][1] * 100}%"></i></div></div>`).join('')}` : ''}<p class="cr" style="margin-top:20px">Le ore sono una stima, dalla durata media degli episodi. ${annoS === 'sempre' ? '' : 'I titoli senza data non sono contati negli anni.'}</p>`
   },
-  imp: () => `${indietro('Impostazioni')}<h2 style="margin-top:8px">I tuoi dati</h2><p class="m">Stanno solo su questo telefono: ${T.size} titoli. ${M.copia ? `Ultima copia: ${quando(giorno(new Date(M.copia)))}.` : 'Non hai ancora fatto una copia.'}</p><div class="bu2"><button class="bu" data-a="copia">Salva copia</button><button class="bu" data-a="ripristina">Ripristina</button></div><p class="cr" style="margin-top:10px">Nella copia ci sono liste, voti, note e profilo. La chiave non c'è, e le copertine si riscaricano da sole.</p><h2>Chiave TheTVDB</h2><p class="m">Serve per film e serie TV, e per le trame italiane degli anime. Resta su questo telefono.</p><input id="chiave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave TheTVDB" placeholder="${M.chiave ? 'Chiave salvata' : 'Incolla qui la chiave'}"><div class="bu2"><button class="bu" data-a="chiave">Salva e prova</button>${M.chiave ? '<button class="bu" data-a="viachiave">Togli</button>' : ''}</div><p id="esitoC" role="status" style="margin-top:10px"></p><h2>Ricerca dei fumetti</h2><p class="m">Il Grand Comics Database non risponde alle pagine web: serve un piccolo passaggio, spiegato nella guida. Senza, i fumetti si aggiungono a mano.</p><input id="ponte" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Indirizzo del passaggio" placeholder="https://..." value="${e(M.ponte)}"><button class="bu" data-a="ponte">Salva e prova</button><p id="esitoP" role="status" style="margin-top:10px"></p><h2>Crediti</h2><div class="cr"><ul><li>Anime: <a href="https://github.com/cedya77/anime-offline-database" target="_blank" rel="noopener">anime-offline-database</a> e <a href="https://github.com/Fribb/anime-lists" target="_blank" rel="noopener">Fribb/anime-lists</a>, con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. L'elenco ridotto è <a href="elenco.json" target="_blank" rel="noopener">scaricabile</a>.</li><li>Film, serie e trame: metadata provided by <a href="https://thetvdb.com" target="_blank" rel="noopener">TheTVDB</a>. Please consider adding missing information or subscribing.</li><li>Manga: <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a> e le sue fonti.</li><li>Fumetti: <a href="https://www.comics.org" target="_blank" rel="noopener">Grand Comics Database</a>, licenza CC BY-SA 4.0.</li></ul></div><p class="cr" style="margin-top:18px">Segnalibro ${VERSIONE}${EL ? `, elenco anime del ${dataBreve(EL.v)}` : ''}</p>`,
+  imp: () => `${indietro('Impostazioni')}<h2 style="margin-top:8px">I tuoi dati</h2><p class="m">Stanno solo su questo telefono: ${T.size} titoli. ${M.copia ? `Ultima copia: ${quando(giorno(new Date(M.copia)))}.` : 'Non hai ancora fatto una copia.'}</p><div class="bu2"><button class="bu" data-a="copia">Salva copia</button><button class="bu" data-a="ripristina">Ripristina</button></div><p class="cr" style="margin-top:10px">Nella copia ci sono liste, voti, note e profilo. La chiave non c'è, e le copertine si riscaricano da sole.</p><h2>Chiave TheTVDB</h2><p class="m">Serve per film e serie TV, e per le trame italiane degli anime. Resta su questo telefono.</p><input id="chiave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave TheTVDB" placeholder="${M.chiave ? 'Chiave salvata' : 'Incolla qui la chiave'}"><div class="bu2"><button class="bu" data-a="chiave">Salva e prova</button>${M.chiave ? '<button class="bu" data-a="viachiave">Togli</button>' : ''}</div><p id="esitoC" role="status" style="margin-top:10px"></p><h2>Crediti</h2><div class="cr"><ul><li>Anime: <a href="https://github.com/cedya77/anime-offline-database" target="_blank" rel="noopener">anime-offline-database</a> e <a href="https://github.com/Fribb/anime-lists" target="_blank" rel="noopener">Fribb/anime-lists</a>, con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. L'elenco ridotto è <a href="elenco.json" target="_blank" rel="noopener">scaricabile</a>.</li><li>Film, serie e trame: metadata provided by <a href="https://thetvdb.com" target="_blank" rel="noopener">TheTVDB</a>. Please consider adding missing information or subscribing.</li><li>Manga: <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a> e le sue fonti.</li></ul></div><p class="cr" style="margin-top:18px">Segnalibro ${VERSIONE}${EL ? `, elenco anime del ${dataBreve(EL.v)}` : ''}</p>`,
   chi: () => `${indietro('Il tuo profilo')}<label>Nome<input id="nome" maxlength="40" autocomplete="off" value="${e(M.nome)}"></label><label>La tua frase<input id="frase" maxlength="120" autocomplete="off" value="${e(M.frase)}"></label><div class="bu2"><button class="bu" data-a="foto" data-v="ritratto">${M.ritratto ? 'Cambia foto' : 'Scegli una foto'}</button><button class="bu" data-a="foto" data-v="sfondo">${M.sfondo ? 'Cambia sfondo' : 'Scegli uno sfondo'}</button></div>${M.ritratto || M.sfondo ? `<div class="bu2">${M.ritratto ? '<button class="ln" data-a="viafoto" data-v="ritratto">Togli la foto</button>' : '<span></span>'}${M.sfondo ? '<button class="ln" data-a="viafoto" data-v="sfondo">Togli lo sfondo</button>' : ''}</div>` : ''}<button class="bu a" data-a="salvachi">Salva</button>`,
   mano() {
     const x = R.id ? T.get(R.id) : null, k = x?.k || R.k || 'fumetti'
@@ -614,7 +600,7 @@ const radiceS = x => 't' + x.tv[0]
 const candidataStagione = (x, v, s) => metti({ id: radiceS(x) + (s ? ':' + s : ''), k: 'serie', t: x.t, o: x.o, it: x.it, y: x.y, s: '', p: 0, v: 0, q: '', c: v.c || x.c, c2: v.c, tv: x.tv, trama: x.trama, tl: x.tl, ...(s ? { st: s } : {}) }, v, s)
 
 // ---- aggiungi
-const gruppi = { anime: cercaAnime, manga: cercaManga, fs: cercaTv, fumetti: cercaFumetti }
+const gruppi = { anime: cercaAnime, manga: cercaManga, fs: cercaTv }        // per i fumetti non c'e' una fonte
 const ERR = { rete: 'Non riesco a collegarmi. Controlla la connessione.', troppe: 'Troppe ricerche di fila: riprova fra un minuto.', chiave: 'TheTVDB non accetta la chiave. Controllala nelle impostazioni.', fonte: 'Questa fonte non risponde bene in questo momento.', manca: 'Questa fonte non risponde bene in questo momento.' }
 let ferma = null, tc = 0
 function cerca(subito) {
@@ -624,18 +610,18 @@ function cerca(subito) {
   const ac = ferma = new AbortController(), ok = k => l => { if (ac.signal.aborted) return; C[k] = Array.isArray(l) ? ricorda(l).map(x => x.id) : l; aggiornaRis() }
   const fa = k => gruppi[k](q, ac.signal).then(ok(k), er => { if (er.tipo !== 'fermata') ok(k)({ er: er.tipo || 'fonte' }); if (!er.tipo) console.error(er) })
   tc = setTimeout(() => { fa('anime') }, subito ? 0 : 120)
-  const t2 = setTimeout(() => { if (q.length < 2) { for (const k of ['manga', 'fs', 'fumetti']) ok(k)([]); return } for (const k of ['manga', 'fs', 'fumetti']) fa(k) }, subito ? 0 : 550)
+  const t2 = setTimeout(() => { if (q.length < 2) { for (const k of ['manga', 'fs']) ok(k)([]); return } for (const k of ['manga', 'fs']) fa(k) }, subito ? 0 : 550)
   ac.signal.addEventListener('abort', () => clearTimeout(t2))
 }
 function risultati() {
+  if (filtro === 'fumetti') return '<p class="m" style="margin-top:16px">I fumetti si aggiungono a mano: titolo, anno, numero di albi e, se vuoi, una foto della copertina.</p><button class="pi" data-a="vai" data-v="mano">Aggiungi un fumetto</button>'
   if (!C.q.trim()) return `<p class="m" style="margin-top:16px">Scrivi il titolo in italiano, inglese o giapponese, poi scegli dalla copertina.</p><button class="ln" data-a="vai" data-v="mano">Aggiungi a mano</button>`
-  const tutto = filtro === 'tutto', ks = tutto ? Object.keys(GR) : [filtro]
+  const tutto = filtro === 'tutto', ks = tutto ? Object.keys(gruppi) : [filtro]
   let vuoti = 0
   const h = ks.map(k => {
     const v = C[k], tit = tutto ? `<h2 class="h4n">${GR[k][0]}${Array.isArray(v) && v.length > 6 ? `<button class="ln" data-a="filtro" data-v="${k}" style="min-height:30px">Tutti</button>` : ''}</h2>` : '<div style="height:16px"></div>'
     if (v === 'attesa' || v === null) return tit + '<p class="m">Cerco...</p>'
     if (!Array.isArray(v)) {
-      if (v.er === 'ponte') return tutto ? '' : tit + '<p class="m">Per cercare i fumetti serve il passaggio, nelle impostazioni. Intanto puoi aggiungerli a mano.</p>'
       if (v.er === 'senza') return tit + '<p class="m">Per film e serie TV serve la chiave TheTVDB.</p><button class="ln" data-a="vai" data-v="imp">Vai alle impostazioni</button>'
       return tit + `<p class="m">${ERR[v.er] || ERR.fonte}</p><button class="ln" data-a="riprova">Riprova</button>`
     }
@@ -800,10 +786,6 @@ const AZ = {
     try { const g = await entra(k); M.chiave = k; M.gettone = g; await salvaMeta(); disegna(); $('esitoC').textContent = 'La chiave funziona.'; C.fs = null; if (C.q) cerca(true); aggiornaFonti() } catch (er) { o.textContent = er.tipo === 'rete' ? ERR.rete + ' La chiave non è stata salvata.' : 'TheTVDB non accetta questa chiave. Controlla di averla copiata tutta.' }
   },
   viachiave() { M.chiave = ''; M.gettone = ''; salvaMeta(); disegna(); $('esitoC').textContent = 'Chiave tolta da questo telefono.' },
-  async ponte() {
-    const u = $('ponte').value.trim().replace(/\/+$/, ''), o = $('esitoP'); if (!u) { M.ponte = ''; await salvaMeta(); o.textContent = 'Passaggio tolto.'; return } if (!/^https:\/\/[^\s/]+/.test(u)) { o.textContent = 'L\'indirizzo deve iniziare con https://'; return }
-    o.textContent = 'Provo...'; try { const r = await prendi(u + '/cerca?q=kobane%20calling', { attesa: 25000 }); if (!Array.isArray(r.results)) throw new Errore('fonte'); M.ponte = u; await salvaMeta(); disegna(); $('esitoP').textContent = 'Funziona: ora puoi cercare i fumetti.'; if (C.q) cerca(true) } catch { o.textContent = 'Non risponde come dovrebbe. Controlla l\'indirizzo.' }
-  },
   foto(d) { const f = $('immagine'); f.dataset.per = d.v; f.click() }, viafoto(d) { leggiChi(); M[d.v] = ''; salvaMeta(); disegna() },
   salvachi() { leggiChi(); salvaMeta(); tornaIndietro() },
   manok(d) { const t = $('mt').value, y = $('my').value; R = { ...R, k: d.v, t }; history.replaceState(R, ''); disegna(); $('my').value = y },

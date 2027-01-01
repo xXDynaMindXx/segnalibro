@@ -4,7 +4,7 @@ const due = n => String(n).padStart(2, '0')
 const giorno = (d = new Date()) => `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}`
 const T = new Map()          // titoli: id -> scheda
 let D = []                   // diario: ogni cambio di avanzamento o di stato, con la data
-let M = { nome: '', frase: '', visto: {}, novita: [], chiave: '', ponte: '', copia: '', dopoCopia: 0 }
+let M = { nome: '', frase: '', visto: {}, novita: [], chiave: '', copia: '', dopoCopia: 0 }
 let db
 const canale = 'BroadcastChannel' in self ? new BroadcastChannel('segnalibro') : null
 const prom = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
@@ -119,7 +119,7 @@ function eventi(prima, dopo) {
 async function faiCopia() {
   const foto = {}
   for (const x of T.values()) if (x.mia) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(x.id)); if (c) foto[x.id] = await inTesto(c) }
-  const { chiave, ponte, gettone, ...m } = M
+  const { chiave, gettone, ...m } = M
   return JSON.stringify({ tipo: 'segnalibro', versione: 1, fatta: new Date().toISOString(), meta: m, titoli: [...T.values()], diario: D, foto })
 }
 const inTesto = c => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(new Blob([c.b], { type: c.t })) })

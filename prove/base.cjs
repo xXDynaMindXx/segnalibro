@@ -33,7 +33,6 @@ async function apri(o = {}) {
     const u = new URL(r.request().url()); rete.n.push(u.href); if (o.senza) return r.abort()
     if (u.hostname === 'api4.thetvdb.com') return r.fulfill(tvdb(u, r.request(), o))
     if (u.hostname === 'api.mangabaka.org') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: vero(u.href) })
-    if (u.hostname === 'ponte.prova') return o.ponte(u, r)
     if (o.vere && !/\/[ps]\/\d/.test(u.pathname)) { let b; try { b = vero(u.href) } catch { return r.abort() } return r.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: b }) }
     return r.fulfill({ status: 200, contentType: 'image/png', headers: o.noCors ? { 'access-control-allow-origin': 'https://altro.it' } : { 'access-control-allow-origin': '*' }, body: JPG })
   })

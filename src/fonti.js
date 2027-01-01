@@ -1,4 +1,4 @@
-// ---------- fonti: elenco anime (nell'app), TheTVDB, MangaBaka, Grand Comics Database (col ponte)
+// ---------- fonti: elenco anime (nell'app), TheTVDB, MangaBaka. I fumetti si aggiungono a mano
 class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo = tipo } }
 async function prendi(u, o = {}) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), o.attesa || 15000)
@@ -137,24 +137,10 @@ async function cercaManga(q, signal) {
   return (r.data || []).filter(d => d.state === 'active' && d.type !== 'novel' && d.content_rating !== 'pornographic').map((d, i) => { const x = daManga(d), n = [norm(x.t), norm(x.o || ''), ...(d.titles || []).map(t => norm(t.title))], po = d.popularity?.global?.current; return [(n.includes(k) ? 40 : n.some(z => z.startsWith(k)) ? 20 : 0) + (po ? Math.max(0, 25 - Math.log2(po) * 2) : 0) - i * .8, x] }).sort((a, b) => b[0] - a[0]).map(a => a[1])
 }
 
-// ---- Fumetti: il sito non accetta chiamate dalle pagine web, serve il ponte
-const PAESI = { it: 'Italia', us: 'Stati Uniti', fr: 'Francia', gb: 'Regno Unito', es: 'Spagna', de: 'Germania', be: 'Belgio', br: 'Brasile', jp: 'Giappone', ca: 'Canada', nl: 'Paesi Bassi', ar: 'Argentina', mx: 'Messico', se: 'Svezia', dk: 'Danimarca', no: 'Norvegia', fi: 'Finlandia', pt: 'Portogallo', au: 'Australia' }
-const ponte = p => M.ponte.replace(/\/+$/, '') + p
-async function cercaFumetti(q, signal) {
-  if (!M.ponte) throw new Errore('ponte')
-  const r = await prendi(ponte('/cerca?q=' + encodeURIComponent(q)), { signal, attesa: 25000 }), k = norm(q)
-  return (r.results || []).map(d => {
-    const id = +(d.api_url.match(/series\/(\d+)/) || [])[1], n = new Set((d.issue_descriptors || []).map(z => z.replace(/\s*\[.*$/, '').trim())).size || d.active_issues?.length || 0
-    const p = (norm(d.name) === k ? 40 : norm(d.name).startsWith(k) ? 20 : 0) + ({ it: 25, us: 14, fr: 4, gb: 4 }[d.country] || 0) + Math.min(15, n / 4)
-    return [p, { id: 'g' + id, k: 'fumetti', t: d.name, y: d.year_began || 0, n: d.year_ended ? n : 0, us: d.year_ended ? 0 : n, s: '', p: 0, v: 0, q: '', gen: [], paese: PAESI[d.country] || (d.country || '').toUpperCase(), albi: (d.active_issues || []).slice(0, 3).map(z => +(z.match(/issue\/(\d+)/) || [])[1]).filter(Boolean) }]
-  }).filter(a => a[1].id !== 'gNaN').sort((a, b) => b[0] - a[0]).slice(0, 40).map(a => a[1])
-}
-
 // ---------- dettagli dopo l'aggiunta e aggiornamenti periodici. Cambia solo cio' che viene dalla fonte
 async function arricchisci(x, fresco) {
   const n = {}
   if (x.k === 'manga' && /^m\d/.test(x.id)) { const d = daManga((await prendi(MB + x.id.slice(1))).data); Object.assign(n, { nt: d.nt, us: d.us, gen: d.gen, trama: d.trama, tl: d.tl, c: d.c, c2: d.c2 }) }
-  else if (x.k === 'fumetti' && x.albi?.length && !x.c && M.ponte) { for (const i of x.albi) { const d = await prendi(ponte('/albo?id=' + i), { attesa: 25000 }); if (/^https:\/\//.test(d.cover)) { n.c = d.cover; break } } }
   else if (x.tv && M.chiave) {
     if (!x.trama || x.tl === 'eng' || x.k !== 'anime' && !x.tl) Object.assign(n, await trama(x))
     if (x.k === 'film') { const d = (await tv(`/movies/${x.tv[0]}/extended?short=true`)).data; if (d.runtime) n.dur = d.runtime; n.gen = (d.genres || []).map(g => GENT[g.name] || g.name); if (d.first_release?.date) n.esce = d.first_release.date.slice(0, 10) }
@@ -191,7 +177,7 @@ async function piccola(blob, lato = 400) {
   } finally { URL.revokeObjectURL(u) }
 }
 async function scaricaCopertina(x) {
-  const vie = [x.c, x.c2, M.ponte && ponte('/img?u=' + encodeURIComponent(x.c))].filter(Boolean)
+  const vie = [x.c, x.c2].filter(Boolean)
   for (const u of vie) try {
     const r = await fetch(u, { mode: 'cors', cache: 'no-store', signal: AbortSignal.timeout?.(20000) }); if (!r.ok) continue
     const b = await r.blob(); if (b.size > 2e7) continue
