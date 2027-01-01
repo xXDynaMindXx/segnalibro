@@ -139,7 +139,7 @@ async function cercaManga(q, signal) {
 
 // ---- Fumetti: il sito non accetta chiamate dalle pagine web, serve il ponte
 const PAESI = { it: 'Italia', us: 'Stati Uniti', fr: 'Francia', gb: 'Regno Unito', es: 'Spagna', de: 'Germania', be: 'Belgio', br: 'Brasile', jp: 'Giappone', ca: 'Canada', nl: 'Paesi Bassi', ar: 'Argentina', mx: 'Messico', se: 'Svezia', dk: 'Danimarca', no: 'Norvegia', fi: 'Finlandia', pt: 'Portogallo', au: 'Australia' }
-const PONTE = ''        // indirizzo del Worker di ponte/worker.js; vuoto = fumetti solo a mano
+const PONTE = 'https://segnalibro.segnalibro-app.workers.dev'        // indirizzo del Worker di ponte/worker.js; vuoto = fumetti solo a mano
 const attivoF = () => !!(PONTE && M.codice)
 // il codice impedisce agli estranei di consumare le poche richieste concesse dal sito dei fumetti
 const daPonte = (p, o = {}) => prendi(PONTE + p, { attesa: 25000, ...o, headers: { 'X-Codice': o.codice || M.codice } }).catch(er => { if (er.tipo === 'chiave') throw new Errore('codice'); throw er })
