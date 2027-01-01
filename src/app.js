@@ -146,7 +146,9 @@ let fotoM = null, pronta = null
 const TAB = { diario: 'io', home: 'home', nov: 'home', piu: 'piu', mano: 'piu', io: 'io', liste: 'io', imp: 'io', chi: 'io', stat: 'io' }
 // mai una pagina nera: se una schermata non si riesce a disegnare si dice che cosa e' successo, e la copia resta possibile
 const guasto = er => { console.warn(er); return `<h1>Qualcosa non va</h1><p class="m" style="margin:12px 0">Le tue liste sono ancora sul telefono. Non cancellare i dati e non togliere l'app. Salva una copia, poi manda una foto di questa pagina.</p><p class="m" style="overflow-wrap:anywhere">${e(VERSIONE)}, ${e(R?.p || 'avvio')}: ${e(String(er?.stack || er).slice(0, 300))}</p><div class="bu2"><button class="bu" data-a="aggiorna">Riprova</button><button class="bu" data-a="copia">Salva copia</button></div>` }
+let pronto = false        // finche' le liste non sono lette non si disegna e non si scrive: sembrerebbero perse
 function disegna(y) {
+  if (!pronto) return
   const v = $('vi'), sc = y ?? v.scrollTop, f = document.activeElement, ff = f?.dataset?.a ? [f.dataset.a, f.dataset.id, f.dataset.v] : null
   $('app').className = 'm-' + mondo
   $('nav').innerHTML = [['home', 'Home'], ['piu', 'Aggiungi'], ['io', 'Profilo']].map(([k, n]) => `<button data-a="vai" data-v="${k}"${k === 'piu' ? ' class="piu0" aria-label="Aggiungi"' : ''}${TAB[R.p] === k ? ' aria-current="page"' : ''}>${ico(k)}${k === 'piu' ? '' : n}</button>`).join('')
@@ -169,6 +171,7 @@ function nonSalvato(err) { console.error(err); dico('Non salvato: ' + (err?.name
 function vai(r) { history.replaceState({ ...R, y: $('vi').scrollTop }, ''); R = r; history.pushState(R, ''); disegna(0) }
 function tornaIndietro() { if (history.state?.b) return; if (history.state?.radice) { R = { p: 'home' }; history.replaceState({ ...R, radice: 1 }, ''); disegna(0) } else history.back() }
 addEventListener('popstate', ev => {
+  if (!pronto) return
   if (notaT) salvaNota(); chiudiR?.()
   const s = ev.state || { p: 'home' }; if (fo) { fo = null; foglio() }
   const stesso = s.p === R.p && s.id === R.id; R = s; disegna(stesso ? undefined : s.y || 0)
@@ -529,17 +532,17 @@ $('immagine').addEventListener('change', async ev => {
     if (per === 'copertina') { fotoM = c; for (const b of $('vi').querySelectorAll('[data-a="foto"]')) b.textContent = 'Copertina scelta. Cambiala' } else { M[per] = c; await salvaMeta(); disegna() }
   } catch { dico('Non riesco a leggere questa immagine.') }
 })
-canale && (canale.onmessage = async () => { if (fo || staScrivendo()) return; await leggiTutto(); disegna() })
+canale && (canale.onmessage = async () => { if (!pronto || fo || staScrivendo()) return; await leggiTutto(); disegna() })
 addEventListener('pagehide', () => { if (notaT) salvaNota() })
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (notaT) salvaNota() } else { controllaDate(); if (!fo && !staScrivendo()) disegna(); controllaVersione(); aggiornaFonti() } })
+document.addEventListener('visibilitychange', () => { if (!pronto) return; if (document.visibilityState === 'hidden') { if (notaT) salvaNota() } else { controllaDate(); if (!fo && !staScrivendo()) disegna(); controllaVersione(); aggiornaFonti() } })
 // con la tastiera aperta l'app si accorcia, così Salva resta visibile
 self.visualViewport?.addEventListener('resize', () => { const v = visualViewport, t = v.scale < 1.05 && innerHeight - v.height > 120; $('app').style.height = t ? v.height + 'px' : ''; if (t) scrollTo(0, 0) })
-addEventListener('online', () => { aggiornaFonti(); if (C.q && R.p === 'piu') cerca(true) })
+addEventListener('online', () => { if (!pronto) return; aggiornaFonti(); if (C.q && R.p === 'piu') cerca(true) })
 
 ;(async () => {
   const tardi = setTimeout(() => { $('vi').innerHTML = `<h1>La memoria non risponde</h1><p class="m" style="margin:12px 0">Chiudi l'app dalle app recenti e riaprila. Le tue liste sono ancora sul telefono: non cancellare i dati e non togliere l'app. Versione ${e(VERSIONE)}.</p><button class="bu" data-a="aggiorna">Riprova</button>` }, 5000)
   try { db = await Promise.race([apriDb(), new Promise(k => setTimeout(k, 2000)).then(apriDb)]); await leggiTutto() } catch (er) { clearTimeout(tardi); console.error(er); $('vi').innerHTML = '<h1>Non riesco ad aprire i dati</h1><p class="m" style="margin-top:12px">La memoria del browser non è disponibile. Se stai navigando in privato, apri l\'app dall\'icona sulla Home.</p>'; return }
-  clearTimeout(tardi); ultimoI = D.reduce((m, v) => Math.max(m, v.i), 0); try { controllaDate() } catch (er) { console.warn(er) }
+  pronto = true; clearTimeout(tardi); ultimoI = D.reduce((m, v) => Math.max(m, v.i), 0); try { controllaDate() } catch (er) { console.warn(er) }
   history.replaceState({ p: 'home', radice: 1 }, ''); R = history.state; disegna(0)
   if (T.size) proteggi()
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(er => console.warn('uso senza rete non disponibile', er))
