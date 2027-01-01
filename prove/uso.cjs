@@ -6,7 +6,7 @@ await Promise.all([prova('anime', async ({ anno, voto, p, A, id, nav, toast, sta
   vale('si resta nella ricerca', await p.inputValue('#cerca'), 'vinland')
   await nav('home'); vale('compare in Continua', await p.locator('#vi .ri strong').allTextContents(), ['Vinland Saga'])
   await id('piu1', 'am37521').click(); await id('piu1', 'am37521').click(); vale('+1 due volte', await toast(), 'Vinland Saga: episodio 7'); await A('annulla').click(); vale('annulla un +1', (await db('titoli'))[0].p, 6)
-  await id('apri', 'am37521').click(); await p.evaluate(() => { document.getElementById('wh').scrollTop = 24 * 50 }); await p.waitForTimeout(450); vale('ultimo episodio porta Completati', await stato(), 'Completati')
+  await id('apri', 'am37521').click(); await p.evaluate(() => { document.getElementById('wh').scrollTop = 24 * 50 }); await p.waitForTimeout(450); vale('ultimo episodio: resta In corso', await stato(), 'In corso'); await A('f-s', 'completati').click()
   await anno('2024'); await voto(9.5); await salva()
   let x = (await db('titoli'))[0]; vale('completato con anno e voto', [x.s, x.p, x.q, x.v], ['completati', 24, '2024', 9.5])
   await cerca('frieren', 'am52991'); await A('f-s', 'completati').click(); vale('ricorda l\'ultimo anno scelto', await p.textContent('.ov [data-a="f-q"][aria-pressed=true]'), '2024'); await A('f-q', '').click(); await salva()

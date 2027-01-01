@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q3W4JRjkfOosukgWvH2kk21whlyppYrJHRVUuFXyWgI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q/JMem4weA3XfrOULdc/co6/Cbb4IY+lmlILlTSXPqI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#16181d">
@@ -564,7 +564,7 @@ const virg = n => String(n).replace('.', ',')
 const IC = { home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z', ind: 'M20 12H5M11 5l-7 7 7 7', len: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21', piu: 'M12 4v16M4 12h16', nov: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', io: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-5 4-7 8-7s8 2 8 7', cuore: 'M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.700-9 11.700z', riv: 'M20 11a8 8 0 0 0-14.300-4L3.500 9.500M3.500 4v5.500H9M4 13a8 8 0 0 0 14.300 4l2.200-2.500M20.500 20v-5.500H15', stat: 'M5 20v-7M12 20V5M19 20v-11', dia: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 3v18M12.500 8h3.500M12.500 12h3.500', imp: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5' }
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`
 const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5-7 5z"/></svg>'
-const VERSIONE = '1.3.0'
+const VERSIONE = '1.3.1'
 
 let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false, annoD = 'tutto', quantiD = 150, filtroD = 'tutto', altreD = false, soloFin = false
 const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
@@ -640,7 +640,7 @@ const SCH = {
     const c = recenti(tutti.filter(x => x.s === 'corso' && !pari(x) || rivede(x))), pa = tutti.filter(pari).length
     const u = tutti.filter(x => x.s === 'corso' || x.s === 'iniziare').map(x => [x, prossimo(x)]).filter(a => a[1] && giorniDa(a[1].d) > -60).sort((a, b) => a[1].d.localeCompare(b[1].d)).slice(0, 15)
     const nn = M.novita.filter(n => !n.l).length, gg = M.copia ? giorniDa(M.copia) : 999, serve = tutti.length > 4 && M.dopoCopia > 9 && gg > 20
-    return `<div class="hh"><h1>Continua</h1><button class="tn" data-a="vai" data-v="nov" aria-label="Novità, ${nn} non lette">${ico('nov')}${nn ? `<i>${nn}</i>` : ''}</button></div>${serve ? `<div class="av1"><p><strong>${M.copia ? `L'ultima copia è di ${gg} giorni fa.` : 'Non hai ancora fatto una copia.'}</strong></p><p class="m">Se perdi il telefono, le liste si recuperano solo da lì.</p><button class="pi" data-a="copia">Salva copia</button></div>` : ''}<div class="ca">${c.map(x => rivede(x) ? rigaR(x) : riga(x)).join('') || `<p class="m">${pa ? 'Sei in pari con tutto.' : 'Non stai seguendo niente.'}</p>`}</div>${pa && c.length ? `<p class="m" style="margin-top:12px">${pa === 1 ? 'Un altro titolo è' : `Altri ${pa} titoli sono`} in pari: ${pa === 1 ? 'torna' : 'tornano'} qui quando esce qualcosa.</p>` : ''}<h2>In uscita, fra i tuoi titoli</h2>${u.length ? fila(u.map(([x, p]) => tess(x, (p.n ? (p.n === 1 ? 'Inizia ' : `Ep. ${p.n}, `) : 'Esce ') + quando(p.d)))) : '<p class="m">Nessuna data in arrivo.</p>'}<h2>Non sai che cosa scegliere?</h2><div class="pis"><button class="pi" data-a="caso">Pesca a caso dai Da iniziare</button></div>${caso && T.get(caso)?.s === 'iniziare' ? `<div class="gr" style="margin-top:14px">${tess(T.get(caso), NK[T.get(caso).k])}</div>` : ''}`
+    return `<div class="hh"><h1>Continua</h1><button class="tn" data-a="vai" data-v="nov" aria-label="Novità, ${nn} non lette">${ico('nov')}${nn ? `<i>${nn}</i>` : ''}</button></div>${serve ? `<div class="av1"><p><strong>${M.copia ? `L'ultima copia è di ${gg} giorni fa.` : 'Non hai ancora fatto una copia.'}</strong></p><p class="m">Se perdi il telefono, le liste si recuperano solo da lì.</p><button class="pi" data-a="copia">Salva copia</button></div>` : ''}<div class="ca">${c.map(x => rivede(x) ? rigaR(x) : riga(x)).join('') || `<p class="m">${pa ? `Sei in pari. ${pa === 1 ? 'Il titolo resta' : 'I titoli restano'} In corso e ${pa === 1 ? 'torna' : 'tornano'} qui quando esce qualcosa.` : 'Non stai seguendo niente.'}</p>`}</div>${pa && c.length ? `<p class="m" style="margin-top:12px">${pa === 1 ? 'Un altro titolo è' : `Altri ${pa} titoli sono`} in pari: ${pa === 1 ? 'resta In corso e torna' : 'restano In corso e tornano'} qui quando esce qualcosa.</p>` : ''}<h2>In uscita, fra i tuoi titoli</h2>${u.length ? fila(u.map(([x, p]) => tess(x, (p.n ? (p.n === 1 ? 'Inizia ' : `Ep. ${p.n}, `) : 'Esce ') + quando(p.d)))) : '<p class="m">Nessuna data in arrivo.</p>'}<h2>Non sai che cosa scegliere?</h2><div class="pis"><button class="pi" data-a="caso">Pesca a caso dai Da iniziare</button></div>${caso && T.get(caso)?.s === 'iniziare' ? `<div class="gr" style="margin-top:14px">${tess(T.get(caso), NK[T.get(caso).k])}</div>` : ''}`
   },
   liste() {
     if (!MO[mondo][1].includes(tipo)) tipo = MO[mondo][1][0]
@@ -890,8 +890,8 @@ function ascoltaVoto() {
   w.addEventListener('pointercancel', () => { giu = false })
   w.addEventListener('keydown', ev => { const k = { ArrowRight: .5, ArrowUp: .5, ArrowLeft: -.5, ArrowDown: -.5 }[ev.key]; if (k) { ev.preventDefault(); segnaVoto((fo.v || .5) + k) } })
 }
-// il numero trascina lo stato: dall'1 in poi e' In corso, all'ultimo e' Completato
-function regola() { if (fo.riv) { const t = totaleR(T.get(fo.x.id)); if (fo.s !== 'corso' || !t || fo.p < t) return false; fo.s = 'completati'; return true } const { x, s, p } = fo, t = totale(x), fin = t && (unita(x) !== 'ep' || !x.ep?.length || usciti(x) >= t); let n = s; if (n === 'iniziare' && p > 0) n = 'corso'; if (n === 'corso' && fin && p >= t) n = 'completati'; if (n === s) return false; fo.s = n; return true }
+// dall'1 in poi e' In corso. Completato lo decide sempre chi usa l'app: il numero raggiunto non basta, l'opera puo' continuare
+function regola() { if (fo.riv || fo.s !== 'iniziare' || fo.p < 1) return false; fo.s = 'corso'; return true }
 function statoNuovo() { fo.modo = null; if (fo.s === 'completati' && !fo.riv && totale(fo.x)) fo.p = totale(fo.x); foglio() }
 // pannello del rewatch: nuovo, in corso, oppure uno gia' finito da correggere (n)
 function apriR(x, s, n) { statoR(x, s, n); history.pushState({ ...R, b: 1 }, ''); $('app').querySelector('.to')?.remove(); foglio(true) }
@@ -1065,7 +1065,7 @@ const AZ = {
   'f-nu'(d) { $('wh').scrollTo({ top: d.v * 50, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) },
   'f-rv'() { statoR(T.get(fo.x.id), 'corso'); foglio(true) },
   'f-sc'() { fo.scrivi = !fo.scrivi; if (!fo.scrivi) fo.p = Math.min(fo.p, maxi(fo.x)); foglio(); if (fo.scrivi) { $('nx').focus(); $('nx').select() } },
-  'f-s'(d) { fo.modo = null; fo.manca = 0; if (fo.riv) { if (d.v === 'corso' && totaleR(T.get(fo.x.id)) && fo.p >= totaleR(T.get(fo.x.id))) fo.p = T.get(fo.x.id).rp || 0; fo.s = d.v; return foglio() } const t = totale(fo.x), v = fo.ult === 'completati' ? 0 : T.get(fo.x.id)?.p || 0; fo.s = d.v; if (d.v === 'completati') fo.p = t || fo.p || usciti(fo.x); else if (d.v === 'iniziare') fo.p = 0; else if (t && fo.p >= t) fo.p = v; foglio() },
+  'f-s'(d) { fo.modo = null; fo.manca = 0; if (fo.riv) { if (d.v === 'corso' && totaleR(T.get(fo.x.id)) && fo.s === 'completati' && fo.p >= totaleR(T.get(fo.x.id))) fo.p = T.get(fo.x.id).rp || 0; fo.s = d.v; return foglio() } const t = totale(fo.x); if (d.v === 'completati' && fo.s !== 'completati') fo.pp = fo.p; const era = fo.s; fo.s = d.v; if (d.v === 'completati') fo.p = t || fo.p || usciti(fo.x); else if (d.v === 'iniziare') fo.p = 0; else if (era === 'completati') fo.p = fo.pp ?? fo.p; foglio() },
   'f-q'(d) { fo.modo = null; metteData(d.v); aggiornaQuando() }, 'f-g'() { fo.modo = 'g'; fo.manca = 0; aggiornaQuando(); const i = $('fd'); i?.focus({ preventScroll: true }); try { i?.showPicker() } catch { } },
   'f-alt'() { fo.modo = null; const u = fo.s === 'corso' ? annoC : annoU; metteData(dataOra().slice(0, 4) || (/^\d{4}/.test(u) ? u.slice(0, 4) : String(new Date().getFullYear()))); aggiornaQuando() },
   'f-vm'(d) { segnaVoto(fo.v + +d.v) }, 'f-v0'() { segnaVoto(0); $('vs').focus({ preventScroll: true }) },
