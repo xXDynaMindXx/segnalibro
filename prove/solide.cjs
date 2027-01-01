@@ -134,6 +134,26 @@ prova('diario', async ({ p, A, id, nav, db }) => {
   vale('anni', await p.locator('#annoD option').allTextContents(), ['2026', '2025']); await p.selectOption('#annoD', '2025'); vale('diario del 2025', await leggi(), [['Dicembre 2025', '1 finito', '31mer | Dark 2023 | ★ 7Finito, episodi 8-10 | false | false', '30mar | Dark 2023 | Episodi 1-7 | false | false']])
   await p.locator('.dr').first().click(); await p.waitForSelector('.dr', { state: 'detached' }); vale('tocco: apre il titolo', /Dark/.test(await p.textContent('#vi')), true); await p.goBack(); await p.waitForSelector('.dr'); vale('indietro: torna allo stesso anno', await p.inputValue('#annoD'), '2025'); vale('niente scorrimento di lato', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
 }),
+prova('una sola scelta accesa', async ({ p, A, id, nav, cerca, salva, db, chiave }) => {
+  // preme ogni pulsante di ogni gruppo di scelta: quello premuto si accende, e mai due insieme
+  let premuti = 0; const male = [], conti = []
+  const giro = async (dove, sel) => {
+    const prima = premuti, g = '.pis, .sg, .vt, .se, [role=group]', n = await p.locator(sel).locator(g).count()
+    for (let i = 0; i < n; i++) for (let k = 0; k < 40; k++) {
+      const gr = p.locator(sel).locator(g).nth(i); if (!await gr.count()) break; const b = gr.locator('button[aria-pressed]:not([data-a="solofin"])'); if (k >= await b.count()) break
+      const nome = await b.nth(k).textContent(); await b.nth(k).click(); premuti++; await p.waitForTimeout(15); const c = p.locator(sel).locator(g).nth(i); if (!await c.count()) continue
+      const acc = await c.locator('button[aria-pressed=true]:not([data-a="solofin"])').allTextContents(); if (acc.length > 1 || sel !== '.ov' && acc.length !== 1) male.push([dove, nome, acc])
+      if (dove.includes('data') && acc.length !== 1) male.push([dove, nome, acc])
+    }; conti.push(dove + ' ' + (premuti - prima)) }
+  await chiave(); await cerca('vinland', 'am37521'); await giro('nuovo anime', '.ov'); await A('f-s', 'completati').click(); await giro('data anime', '.ov .bc .wr >> xpath=..'); await A('f-q', '2025').click(); await A('f-alt').click(); await salva()
+  await id('scheda', 'am37521').click().catch(() => 0)
+  await cerca('berserk', 'm1692'); await giro('nuovo manga', '.ov'); await A('f-s', 'completati').click(); await A('f-q', '2025').click(); await salva()
+  await nav('piu'); await giro('filtri di Aggiungi', '#vi'); await nav('io'); await giro('profilo', '#vi'); await A('vai', 'stat').click(); await giro('statistiche', '#vi'); await p.goBack(); await A('vai', 'diario').click(); await giro('diario', '#vi'); await p.goBack(); await A('lista', 'completati').click(); await giro('liste', '#vi')
+  await nav('piu'); await A('filtro', 'tutto').first().click(); await p.fill('#cerca', 'vinl'); await A('rivisto').first().click(); const acc = () => p.locator('.ov .wr [aria-pressed=true]').allTextContents(); vale('si parte da Oggi', await acc(), ['Oggi']); await A('f-g').click(); vale('Un giorno spegne Oggi', await acc(), ['Un giorno']); await A('f-alt').click(); vale('Altro anno spegne il resto', await acc(), ['Altro anno'])
+  await A('f-ok').click(); vale('anno non scelto: non salva di nascosto oggi', [await p.locator('.ov [role=alert]').textContent(), (await db('titoli')).find(x => x.id === 'am37521').riv], ['Scegli l\'anno, oppure tocca un altro pulsante.', undefined]); await A('f-g').click(); await p.fill('#fd', gg(-3)); vale('giorno scelto: resta solo quello', [(await acc()).length, await A('f-g').getAttribute('aria-pressed')], [1, 'true'])
+  await A('f-alt').click(); vale('dal giorno ad Altro anno', await acc(), ['Altro anno']); await A('f-q', '').click(); vale('Non ricordo', await acc(), ['Non ricordo']); await A('f-g').click(); await A('f-ok').click(); vale('giorno non scelto: avvisa', await p.locator('.ov [role=alert]').count(), 1); await giro('data rewatch', '.ov .bc .wr >> xpath=..'); await A('f-s', 'completati').click(); await A('f-q', '2026').click(); await salva()
+  vale('mai due scelte accese', male, []); vale('pulsanti premuti', premuti > 60, true); console.log('   premuti', premuti, conti.join(', '))
+}),
 prova('diario vivo', async ({ p, A, id, nav, cerca, salva, db }) => {
   const righe = async () => { await nav('io'); await A('vai', 'diario').click(); return (await p.locator('.dr .dt').allTextContents()).map(s => s.replace(/\s+/g, ' ').trim()) }
   await cerca('vinland', 'am37521'); await A('f-sc').click(); await p.fill('#nx', '9'); await salva(); vale('aggiunto a meta\'', await righe(), ['Vinland Saga 2019Già a episodio 9']); await nav('home'); await id('piu1', 'am37521').click(); await id('piu1', 'am37521').click(); vale('poi due episodi', await righe(), ['Vinland Saga 2019Episodi 10-11', 'Vinland Saga 2019Già a episodio 9'])
