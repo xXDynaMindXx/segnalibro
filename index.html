@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q/JMem4weA3XfrOULdc/co6/Cbb4IY+lmlILlTSXPqI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1tTMOmvGJsalwxhf96F/g2dqiBei4AABfrjtZQMifdQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#16181d">
@@ -19,8 +19,9 @@
 @font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(font/barlowsemicondensed-600.woff2) format("woff2")}
 @font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(font/barlowsemicondensed-700.woff2) format("woff2")}
 :root{color-scheme:dark;--f:#16181d;--s:#1f232a;--t:#f1f2f5;--m:#a9b0bb;--a:#d6345a;--on:#fff;--l:#2f353f;--b1:#c8405f;--b2:#5e1730;--b3:#ffd9a0;--tit:"Barlow Semi Condensed",Barlow,system-ui,sans-serif}
+.m-tt{--a:#e6e9ee;--on:#16181d;--b1:#4a5260;--b2:#2b313b}
 .m-fs{--a:#2f6fe0;--b1:#2c62c4;--b2:#142c63;--b3:#dbe9ff}
-.k-anime,.k-manga{--a:#d6345a}.k-film,.k-serie,.k-fumetti{--a:#2f6fe0}
+.k-anime,.k-manga{--a:#d6345a;--on:#fff}.k-film,.k-serie,.k-fumetti{--a:#2f6fe0;--on:#fff}
 *{box-sizing:border-box;min-width:0;scrollbar-width:none;-webkit-tap-highlight-color:transparent}
 ::-webkit-scrollbar{display:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--f);overscroll-behavior:none}
@@ -53,7 +54,7 @@ nav .piu0 .ic{background:var(--a);color:var(--on);border-radius:50%;width:40px;h
 .fi{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;margin:0 -15px;padding:0 15px 8px}.fi .ti{flex:0 0 104px}
 .bn{margin:calc(-18px - env(safe-area-inset-top)) -15px 0;height:calc(128px + env(safe-area-inset-top));position:relative;overflow:hidden;background:var(--b1)}.bn svg.bg,.bn img{width:100%;height:100%;display:block;object-fit:cover}
 .bn .tn{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));background:#16181d}
-.te{display:flex;gap:14px;align-items:flex-end;margin:-38px 0 18px;position:relative;text-align:left;width:100%}.te p{margin:0;color:var(--m);font-weight:400}.te h1{margin:0 0 2px}.te div{padding-bottom:2px;padding-top:44px}
+.te{display:flex;gap:14px;align-items:flex-end;margin:-38px 0 18px;position:relative;text-align:left;width:100%}.te p{margin:0;color:var(--m);font-weight:400}.te h1{margin:0 0 2px}.te div{padding-bottom:2px;padding-top:44px}.tz{display:flex;align-items:flex-start;gap:8px;margin:-38px 0 18px;position:relative}.tz .te{margin:0;flex:1;align-items:flex-start}.tz .te h1{margin-top:3px}.tz .tn{width:44px;height:44px;margin-top:49px}.tz .tn .ic{width:21px;height:21px}@media(max-width:360px){.tz .te{gap:10px}.tz .av{width:76px;height:76px;font-size:34px}.tz h1{font-size:23px}.tz .tn{width:40px;height:40px}.tz{gap:6px}}
 .av{flex:none;width:92px;height:92px;border-radius:50%;background:var(--b2);color:#fff;border:4px solid var(--f);display:grid;place-items:center;font:700 42px var(--tit);overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
 .tn{position:relative;width:46px;height:46px;border-radius:50%;background:var(--s);display:grid;place-items:center;flex:none}.tn i{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:#d6345a;color:#fff;font:600 13px/20px Barlow,sans-serif;text-align:center}
 .mo{display:grid;grid-template-columns:1fr 1.25fr;gap:4px;background:var(--s);border-radius:24px;padding:4px;margin:0 0 16px}.mo button{min-height:44px;padding:0 4px;border-radius:20px;color:var(--m);line-height:1.1;font-size:14.5px}.mo button[aria-pressed=true]{background:var(--a);color:var(--on)}
@@ -564,7 +565,7 @@ const virg = n => String(n).replace('.', ',')
 const IC = { home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z', ind: 'M20 12H5M11 5l-7 7 7 7', len: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21', piu: 'M12 4v16M4 12h16', nov: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', io: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-5 4-7 8-7s8 2 8 7', cuore: 'M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.700-9 11.700z', riv: 'M20 11a8 8 0 0 0-14.300-4L3.500 9.500M3.500 4v5.500H9M4 13a8 8 0 0 0 14.300 4l2.200-2.500M20.500 20v-5.500H15', stat: 'M5 20v-7M12 20V5M19 20v-11', dia: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 3v18M12.500 8h3.500M12.500 12h3.500', imp: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5' }
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`
 const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5-7 5z"/></svg>'
-const VERSIONE = '1.3.1'
+const VERSIONE = '1.3.2'
 
 let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false, annoD = 'tutto', quantiD = 150, filtroD = 'tutto', altreD = false, soloFin = false
 const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
@@ -666,7 +667,7 @@ const SCH = {
   io() {
     const num = s => [...T.values()].filter(x => mioMondo(x) && x.s === s).length, pr = recenti([...T.values()].filter(x => mioMondo(x) && x.pref))
     const vis = new Set(), att = []; for (let i = D.length - 1; i >= 0 && att.length < 12; i--) { const v = D[i], x = T.get(v.id); if (!x || vis.has(v.id) || !mioMondo(x)) continue; vis.add(v.id); att.push([x, v]) }
-    return `<div class="bn">${M.sfondo ? `<img src="${e(M.sfondo)}" alt="">` : '<svg class="bg" viewBox="0 0 600 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="150" fill="var(--b1)"/><circle cx="430" cy="74" r="46" fill="var(--b3)"/><path d="M0 112 90 62l70 42 96-72 120 84 84-46 140 62v70H0z" fill="var(--b2)"/><path d="M0 130q150-34 300-6t300-10v40H0z" fill="var(--f)"/></svg>'}<button class="tn" data-a="vai" data-v="imp" aria-label="Impostazioni">${ico('imp')}</button></div><button class="te" data-a="vai" data-v="chi" aria-label="Modifica il profilo"><span class="av">${M.ritratto ? `<img src="${e(M.ritratto)}" alt="">` : e((M.nome || 'S')[0].toUpperCase())}</span><div><h1>${e(M.nome || 'Il tuo nome')}</h1><p>${e(M.frase || 'Tocca per scrivere la tua frase')}</p></div></button>${sel()}<div class="nu3">${['iniziare', 'corso', 'completati'].map(s => `<button data-a="lista" data-v="${s}"><b>${num(s)}</b>${NS[s]}</button>`).join('')}</div><div class="bu2"><button class="bu bi" data-a="vai" data-v="stat">${ico('stat')}Statistiche</button><button class="bu bi" data-a="vai" data-v="diario">${ico('dia')}Diario</button></div><h2>Ultime attività</h2>${fila(att.map(([x, v]) => tess(x, `${v.r ? x.ri === v.r ? uno(x) + ' ' + x.rp : rivisto(x) : v.k === 'p' && x.s === 'corso' ? uno(x) + ' ' + x.p : stato(x)}${!v.d ? '' : v.d.length > 4 ? ', ' + quando(v.d) : ', nel ' + v.d}`)))}<h2>Preferiti</h2>${pr.length ? fila(pr.map(x => tess(x))) : '<p class="m">Tocca il cuore nella scheda di un titolo.</p>'}`
+    return `<div class="bn">${M.sfondo ? `<img src="${e(M.sfondo)}" alt="">` : '<svg class="bg" viewBox="0 0 600 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="150" fill="var(--b1)"/><circle cx="430" cy="74" r="46" fill="var(--b3)"/><path d="M0 112 90 62l70 42 96-72 120 84 84-46 140 62v70H0z" fill="var(--b2)"/><path d="M0 130q150-34 300-6t300-10v40H0z" fill="var(--f)"/></svg>'}<button class="tn" data-a="vai" data-v="imp" aria-label="Impostazioni">${ico('imp')}</button></div><div class="tz"><button class="te" data-a="vai" data-v="chi" aria-label="Modifica il profilo"><span class="av">${M.ritratto ? `<img src="${e(M.ritratto)}" alt="">` : e((M.nome || 'S')[0].toUpperCase())}</span><div><h1>${e(M.nome || 'Il tuo nome')}</h1><p>${e(M.frase || 'Tocca per scrivere la tua frase')}</p></div></button><button class="tn" data-a="vai" data-v="stat" aria-label="Statistiche" title="Statistiche">${ico('stat')}</button><button class="tn" data-a="vai" data-v="diario" aria-label="Diario" title="Diario">${ico('dia')}</button></div>${sel()}<div class="nu3">${['iniziare', 'corso', 'completati'].map(s => `<button data-a="lista" data-v="${s}"><b>${num(s)}</b>${NS[s]}</button>`).join('')}</div><h2>Ultime attività</h2>${fila(att.map(([x, v]) => tess(x, `${v.r ? x.ri === v.r ? uno(x) + ' ' + x.rp : rivisto(x) : (v.k === 'p' || v.n && x.p) && x.s === 'corso' && !unico(x) ? uno(x) + ' ' + x.p : stato(x)}${!v.d ? '' : v.d.length > 4 ? ', ' + quando(v.d) : ', nel ' + v.d}`)))}<h2>Preferiti</h2>${pr.length ? fila(pr.map(x => tess(x))) : '<p class="m">Tocca il cuore nella scheda di un titolo.</p>'}`
   },
   diario() {
     const tutte = vociDiario(), anni = [...new Set(tutte.map(v => v.d.slice(0, 4)))].sort().reverse(); if (!anni.includes(annoD)) annoD = 'tutto'
@@ -711,7 +712,7 @@ let pronto = false        // finche' le liste non sono lette non si disegna e no
 function disegna(y) {
   if (!pronto) return
   const v = $('vi'), sc = y ?? v.scrollTop, f = document.activeElement, ff = f?.dataset?.a ? [f.dataset.a, f.dataset.id, f.dataset.v] : null
-  $('app').className = 'm-' + mondo
+  $('app').className = 'm-' + (R.p === 'stat' || R.p === 'diario' ? 'tt' : mondo)        // valgono per tutto: ne' rosso ne' blu
   $('nav').innerHTML = [['home', 'Home'], ['piu', 'Aggiungi'], ['io', 'Profilo']].map(([k, n]) => `<button data-a="vai" data-v="${k}"${k === 'piu' ? ' class="piu0" aria-label="Aggiungi"' : ''}${TAB[R.p] === k ? ' aria-current="page"' : ''}>${ico(k)}${k === 'piu' ? '' : n}</button>`).join('')
   let h; try { h = (SCH[R.p] || SCH.home)() } catch (er) { h = guasto(er) }
   v.innerHTML = h; v.classList.toggle('lh', h.includes('te0')); v.scrollTop = sc; guarda(v); toast()
