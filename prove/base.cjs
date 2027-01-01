@@ -27,7 +27,19 @@ const MEM = '/tmp/mb'; fs.mkdirSync(MEM, { recursive: true })
 const vero = u => { const f = path.join(MEM, encodeURIComponent(u).slice(-150)); if (!fs.existsSync(f)) fs.writeFileSync(f, execFileSync('curl', ['-s', '-m', '20', u])); return fs.readFileSync(f) }
 // il ponte vero (ponte/worker.js) gira qui dentro; le risposte del sito dei fumetti restano in MEM
 const WORKER = import('data:text/javascript;base64,' + fs.readFileSync(path.join(SITO, 'ponte/worker.js')).toString('base64')).then(m => m.default), fetch0 = globalThis.fetch
-globalThis.fetch = async (u, x) => !String(u).includes('comics.org') ? fetch0(u, x) : new Response(vero(String(u)), { headers: { 'content-type': /files1/.test(u) ? 'image/jpeg' : 'application/json' } })
+const SG = [[1, 'Batman', 'us', 1940, 2011, 715], [2, 'Batman', 'it', 1966, 1970, 82, 'Mondadori'], [3, 'Batman', 'it', 2020, null, 120, 'Panini'], [4, 'Absolute Batman', 'fr', 2025, null, 3], [5, 'Tex Classic', 'it', 2017, null, 199], [6, 'Tex [Tex Gigante - II Serie]', 'it', 1958, null, 797, 'Sergio Bonelli Editore'], [7, 'Cortex', 'fr', 2020, 2020, 1], [8, "L'Uomo Ragno", 'it', 1987, 1994, 140], [9, 'Batman: Anno uno', 'it', 1990, 1990, 1], [3172, 'Watchmen', 'us', 1986, 1987, 12, 'DC'], [11, 'La città incantata', 'it', 2001, 2001, 1]].map(([id, name, country, year_began, year_ended, issue_count, e]) => ({ id, name, country, year_began, year_ended, issue_count, publisher: e ? { id: 1, name: e } : null }))
+// il sito dei fumetti finto: stessa forma della versione 2 del servizio; le copertine valgono solo con la firma
+const GC = { serie: SG, viste: [] }, piatto = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+globalThis.fetch = async (u, x) => {
+  u = new URL(String(u)); if (!u.hostname.endsWith('comics.org')) return fetch0(u, x)
+  GC.viste.push(u.pathname + u.search); const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json' } }), P = u.searchParams; let m
+  if (GC.stato) return J({}, GC.stato)
+  if (u.hostname === 'files1.comics.org') return P.get('verify') ? new Response(JPG, { headers: { 'content-type': 'image/jpeg' } }) : J({}, 404)
+  if (m = u.pathname.match(/^\/api\/v2\/series\/(\d+)\/$/)) { const s = SG.find(z => z.id === +m[1]); return s ? J(s) : J({}, 404) }
+  if (u.pathname === '/api/v2/series/') { const q = (P.get('search') || '').toLowerCase(), n = piatto((P.get('name') || '').toLowerCase()), l = SG.filter(z => (q ? z.name.toLowerCase().includes(q) : piatto(z.name.toLowerCase()).includes(n)) && (!P.get('country') || z.country === P.get('country'))); return J({ count: l.length, results: l }) }
+  if (u.pathname === '/api/v2/issues/') return J({ count: 2, results: [{ id: 1, cover_url: null }, { id: 2, cover_url: `https://files1.comics.org/img/${P.get('series')}.jpg?verify=1-a%2Fb%3D` }] })
+  return J({}, 404)
+}
 const conPonte = p => { const h = fs.readFileSync(path.join(SITO, 'index.html'), 'utf8').replace(/const PONTE = '[^']*'/, `const PONTE = '${p}'`), c = h.match(/<script>([\s\S]*)<\/script>/)[1]; return h.replace(/'sha256-[^']+'/, () => `'sha256-${require('crypto').createHash('sha256').update(c).digest('base64')}'`) }
 async function apri(o = {}) {
   const s = o.s || await server(); if (!o.s) s.cambia = { '/': conPonte(o.ponte || '') }
@@ -38,6 +50,7 @@ async function apri(o = {}) {
     const u = new URL(r.request().url()); rete.n.push(u.href); if (o.senza) return r.abort()
     if (u.hostname === 'api4.thetvdb.com') return r.fulfill(tvdb(u, r.request(), o))
     if (u.hostname === 'api.mangabaka.org') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: vero(u.href) })
+    if (u.hostname === 'files1.comics.org') return r.fulfill(u.searchParams.get('verify') ? { status: 200, contentType: 'image/jpeg', body: JPG } : { status: 404, body: '' })
     if (u.hostname === 'ponte.prova') { const w = await (await WORKER).fetch(new Request(u.href, { method: r.request().method(), headers: { Origin: 'https://xxdynamindxx.github.io', 'X-Codice': r.request().headers()['x-codice'] || '' } }), { CODICE: 'codice-di-prova' }); if (w.status === 200) (o.chiesteF ||= []).push(u.pathname + u.search); return r.fulfill({ status: w.status, headers: { 'content-type': w.headers.get('content-type'), 'access-control-allow-origin': '*', 'access-control-allow-headers': 'X-Codice' }, body: Buffer.from(await w.arrayBuffer()) }) }
     if (o.vere && !/\/[ps]\/\d/.test(u.pathname)) { let b; try { b = vero(u.href) } catch { return r.abort() } return r.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: b }) }
     return r.fulfill({ status: 200, contentType: 'image/png', headers: o.noCors ? { 'access-control-allow-origin': 'https://altro.it' } : { 'access-control-allow-origin': '*' }, body: JPG })
@@ -58,4 +71,4 @@ async function apri(o = {}) {
 let no = 0
 const vale = (t, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) { no++; console.log('NO  ' + t + '\n    avuto  ' + x + '\n    atteso ' + y) } else console.log('ok  ' + t) }
 async function prova(nome, f, o) { if (process.env.SOLO && !nome.includes(process.env.SOLO)) return; const H = await apri(o); try { await f(H) } catch (x) { no++; console.log('NO  ' + nome + ': ' + x.message.slice(0, 400)); await H.p.screenshot({ path: `/tmp/errore-${nome}.png` }).catch(() => { }) } vale(nome + ': nessun errore nella pagina', H.err, []); await H.fine() }
-module.exports = { apri, prova, vale, server, gg, SERIE, esci: () => { console.log(no ? `\n${no} NON PASSATE` : '\nTutte passate'); process.exit(no ? 1 : 0) } }
+module.exports = { GC, apri, prova, vale, server, gg, SERIE, esci: () => { console.log(no ? `\n${no} NON PASSATE` : '\nTutte passate'); process.exit(no ? 1 : 0) } }

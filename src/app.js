@@ -16,7 +16,7 @@ const mioMondo = x => mondoDi(x) === mondo
 
 // ---- copertine
 const URLS = new Map(), inCorso = new Set()
-let copF = 0        // anteprime dei fumetti chieste in questa ricerca: al massimo 9
+let copF = 0        // anteprime dei fumetti chieste in questa ricerca: al massimo 12
 const cop = x => `<span class="co${x.c || T.has(x.id) ? '' : ' v'}" data-cop="${e(x.id)}"><b>${e(nome(x))}</b></span>`
 function mettiImg(el, u) { if (!el.isConnected) return; const i = new Image(); i.alt = ''; i.decoding = 'async'; i.onload = () => { if (!el.querySelector('img')) { el.append(i); el.classList.remove('v') } }; i.onerror = () => { const x = scheda(el.dataset.cop) || fo?.x; if (x?.c && u !== x.c && u[0] !== 'b') mettiImg(el, x.c); else el.classList.add('v') }; i.src = u }
 async function disegnaCop(el) {
@@ -25,7 +25,7 @@ async function disegnaCop(el) {
     if (!URLS.has(id)) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(id)).catch(() => null); if (c && !URLS.has(id)) URLS.set(id, URL.createObjectURL(new Blob([c.b], { type: c.t }))) }
     if (URLS.has(id)) return mettiImg(el, URLS.get(id))
   }
-  if (!x.c && !T.has(id) && x.k === 'fumetti' && (ALB.has(x.id) || copF++ < 9)) { const c = await copertinaF(x).catch(() => ''); if (c) x.c = c }
+  if (!x.c && !T.has(id) && x.k === 'fumetti' && (ALB.has(x.id) || copF++ < 12)) { const c = await copertinaF(x).catch(() => ''); if (c) { x.mini = c; x.c = c.split('?')[0] } }
   if (x.c) mettiImg(el, !T.has(id) && x.mini || x.c); else el.classList.add('v')
 }
 const occhio = new IntersectionObserver(l => { for (const o of l) if (o.isIntersecting) { occhio.unobserve(o.target); disegnaCop(o.target) } }, { rootMargin: '300px' })
@@ -43,7 +43,7 @@ async function salvaCopertina(x) {
 const stato = x => x.s ? NS[x.s] : ''
 const genere = x => x.film ? 'Anime, film' : x.k === 'anime' && x.forma ? 'Anime, ' + x.forma : x.k === 'manga' && x.forma ? x.forma[0].toUpperCase() + x.forma.slice(1) : NK[x.k]
 const anniF = x => x.k === 'fumetti' && x.y && x.y2 && x.y2 !== x.y ? x.y + '-' + x.y2 : x.y || ''
-const sotto = x => [x.st ? 'Stagione ' + x.st : '', anniF(x), genere(x), x.paese || ''].filter(Boolean).join(', ')
+const sotto = x => [x.st ? 'Stagione ' + x.st : '', anniF(x), genere(x), x.ed || '', x.paese || ''].filter(Boolean).join(', ')
 function punto(x) {
   if (unico(x)) return x.esce && x.esce > giorno() ? 'Esce il ' + dataBreve(x.esce) : ''
   const t = totale(x), u = usciti(x)
@@ -185,7 +185,7 @@ function cerca(subito) {
   const fa = k => gruppi[k](q, ac.signal).then(ok(k), er => { if (er.tipo !== 'fermata') ok(k)({ er: er.tipo || 'fonte' }); if (!er.tipo) console.error(er) })
   tc = setTimeout(() => { fa('anime') }, subito ? 0 : 120)
   const t2 = setTimeout(() => { if (q.length < 2) { for (const k of ['manga', 'fs']) ok(k)([]); return } for (const k of ['manga', 'fs']) fa(k) }, subito ? 0 : 550)
-  let t3 = 0; if (filtro === 'fumetti' && gruppi.fumetti) t3 = setTimeout(cercaF, subito ? 0 : 900)
+  let t3 = 0; if (filtro === 'fumetti' && gruppi.fumetti) t3 = setTimeout(cercaF, subito ? 0 : 700)
   ac.signal.addEventListener('abort', () => { clearTimeout(t2); clearTimeout(t3) })
 }
 function risultati() {
@@ -196,7 +196,7 @@ function risultati() {
   const h = ks.map(k => {
     const v = C[k], tit = tutto ? `<h2 class="h4n">${GR[k][0]}${Array.isArray(v) && v.length > 6 ? `<button class="ln" data-a="filtro" data-v="${k}" style="min-height:30px">Tutti</button>` : ''}</h2>` : '<div style="height:16px"></div>'
     if (v === 'fermo') { vuoti++; return tit + '<button class="pi" data-a="filtro" data-v="fumetti">Cerca fra i fumetti</button>' }
-    if (v === 'attesa' || v === null) return tit + `<p class="m">${k === 'fumetti' ? 'Cerco... Per i nomi più famosi ci vuole qualche secondo.' : 'Cerco...'}</p>`
+    if (v === 'attesa' || v === null) return tit + '<p class="m">Cerco...</p>'
     if (!Array.isArray(v)) {
       if (v.er === 'codice') return tit + `<p class="m">${M.codice ? 'Il codice dei fumetti non è più valido.' : 'Per cercare i fumetti serve il codice di accesso.'}</p><button class="ln" data-a="vai" data-v="imp">Vai alle impostazioni</button>`
       if (v.er === 'senza') return tit + '<p class="m">Per film e serie TV serve la chiave TheTVDB.</p><button class="ln" data-a="vai" data-v="imp">Vai alle impostazioni</button>'
