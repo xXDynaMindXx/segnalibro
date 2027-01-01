@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6XdHbOPeNdS0Dt3CNlM4Ae8UmxzEYw40Vf6UrZ11H6Y='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q3W4JRjkfOosukgWvH2kk21whlyppYrJHRVUuFXyWgI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#16181d">
@@ -88,9 +88,10 @@ label{display:block;margin:0 0 14px;color:var(--m);font-weight:500;font-size:15p
 .vv{text-align:center}.vuoto .vr button,.vuoto>.ln{visibility:hidden}.vuoto .vr{gap:0}.vuoto .vr b{font:400 17px/1.3 Barlow,sans-serif;color:var(--m);white-space:nowrap}
 .bb2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;flex:none}.bb2 button{min-height:54px;border-radius:27px;background:var(--s);font-size:18px}.bb2 button:last-child{background:var(--a);color:var(--on)}
 .bi{display:flex;align-items:center;justify-content:center;gap:9px}.bi .ic{width:20px;height:20px;color:var(--b1)}.m-fs .bi .ic{color:#6a9bf4}.m-am .bi .ic{color:#f0557a}
-.rw{display:inline-flex;gap:4px;align-items:center;font-weight:600;color:var(--t)}.rw .ic{width:16px;height:16px}small .rw{margin-left:8px;vertical-align:-3px}.inz .rw{margin:0 4px 0 0}
+.rw{display:inline-flex;gap:4px;align-items:center;font-weight:600;color:var(--t)}.rw .ic{width:16px;height:16px}small .rw{margin-left:8px;vertical-align:-3px}small .dv{margin-left:8px}.inz .rw{margin:0 4px 0 0}
 .rv{display:flex;gap:7px;align-items:center;background:var(--a);color:var(--on);padding:0 13px}.rv .ic{width:18px;height:18px}
-.sg.due{grid-template-columns:1fr 1.3fr}.sg[hidden]{display:none}
+.sg.due{grid-template-columns:1fr 1.3fr}.sg[hidden]{display:none}.sg.qs{grid-template-columns:.8fr .95fr .8fr 1.35fr}.sg.spento{opacity:.45}.qz{height:60px;display:flex;align-items:center}.qz>*{width:100%;margin:0}.qz>p{text-align:center}.qz>p::first-letter{text-transform:uppercase}.qz>input{min-height:46px;text-align:center}
+.an{display:flex;gap:4px;overflow-x:auto;position:relative;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);padding:0 9%}.an button{flex:none;min-height:46px;padding:0 13px;font:600 19px var(--tit);color:var(--m);border-radius:12px}.an button[aria-pressed=true]{color:#ffd27a;font-size:28px}
 .vl{background:var(--s);border-radius:14px;padding:2px 14px}.vl>*{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:10px;align-items:center;min-height:46px;width:100%;text-align:left;font-weight:500}.vl>*+*{border-top:1px solid var(--l)}.vl span:first-child{color:var(--m)}.vl b,.dv{color:#ffd27a;font-weight:600}.vl u{font-size:14px;font-weight:500;color:var(--m);text-underline-offset:3px}
 .dd{margin-bottom:0!important}.dd .r0{grid-template-columns:44px minmax(0,1fr) auto}.dd select{width:auto;min-height:40px;border:0;border-radius:20px;background:var(--s) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b0bb' stroke-width='3'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") right 12px center/13px no-repeat;padding:0 32px 0 15px;font-weight:600}
 .sp{flex:none;width:1px;background:var(--l);margin:8px 2px}
@@ -228,13 +229,13 @@ function annulla() {
   return scrivi({ put: a.prima ? [T.get(a.id)] : [], del: a.prima ? [] : [a.id], ev: a.via, delEv: [...s], meta: true }).catch(nonSalvato)
 }
 // Gli eventi del diario: d = giorno, anno o vuoto se non si sa; g = salto fatto in una volta; r = a quale rewatch appartiene; n = titolo appena aggiunto
-// Un titolo aggiunto gia' avanti non ha una data per gli episodi; fino a tre si pensa che siano di oggi
-function eventi(prima, dopo) {
+// dc = quando e' arrivato a quel numero, scelto nel pannello di In corso. n su un avanzamento = letto o visto prima di aggiungerlo: nel diario e' un punto d'arrivo, non una giornata
+function eventi(prima, dopo, dc) {
   const ev = [], oggi = giorno(), a = prima?.p || 0, b = dopo.p
-  const fin = dopo.s === 'completati', d = fin ? dopo.q : prima || dopo.s === 'corso' && b <= 3 ? oggi : ''
+  const fin = dopo.s === 'completati', corso = dopo.s === 'corso', d = fin ? dopo.q : corso ? dc ?? oggi : prima ? oggi : ''
   const cambioU = prima && unita(prima) !== unita(dopo)
-  if (b !== a && !cambioU) ev.push({ k: 'p', d, h: Date.now(), a, b, u: unico(dopo) ? 'film' : unita(dopo), m: dopo.dur || 0, ...(Math.abs(b - a) > 1 ? { g: 1 } : {}) })
-  if (prima?.s !== dopo.s) ev.push({ k: 's', d: fin ? dopo.q : oggi, h: Date.now(), s: dopo.s, ...(prima ? {} : { n: 1 }) })
+  if (b !== a && !cambioU) ev.push({ k: 'p', d, h: Date.now(), a, b, u: unico(dopo) ? 'film' : unita(dopo), m: dopo.dur || 0, ...(Math.abs(b - a) > 1 ? { g: 1 } : {}), ...(!prima && corso && b > 3 ? { n: 1 } : {}) })
+  if (prima?.s !== dopo.s) ev.push({ k: 's', d: fin ? dopo.q : !prima && corso && b ? d : oggi, h: Date.now(), s: dopo.s, ...(prima ? {} : { n: 1 }) })
   return ev
 }
 // Rewatch: x.riv sono quelli finiti ({ i, q, v }), x.rp e x.ri il numero e il nome di quello in corso. Stato, data e voto della prima volta non cambiano mai
@@ -243,18 +244,21 @@ const rivede = x => x.rp != null && x.s === 'completati'
 const totaleR = x => totale(x) || x.p || 0
 // Le voci del diario: titoli finiti (dalle schede, cosi' seguono le correzioni) ed episodi segnati giorno per giorno
 function vociDiario() {
-  const l = [], gg = new Map(), ult = new Map(), senza = new Map(), pre = new Map()
-  for (const v of D) { const x = T.get(v.id); if (!x) continue; ult.set(v.id + '|' + v.d, v.i); const z = pre.get(v.id); if (v.k === 's' && v.n && v.s === 'corso' && z?.k === 'p' && !z.d && !z.r) senza.set(v.i, z.b); pre.set(v.id, v) }
+  const l = [], tratti = [], ora = new Map(), ult = new Map()
   for (const v of D) {
-    const x = T.get(v.id); if (!x || unico(x) || (v.d || '').length < 10) continue
-    const k = [v.d, v.id, v.r || ''].join('|'), g = gg.get(k)
-    if (v.k === 'p') { if (g && g.u === v.u) { g.b = v.b; g.i = v.i } else gg.set(k, { d: v.d, x, a: v.a, b: v.b, u: v.u, r: v.r, i: v.i }) }
-    else if (v.k === 's' && v.s === 'drop' && !v.n) l.push({ d: v.d, x, drop: 1, b: x.p, u: unita(x), i: v.i })
-    else if (v.k === 's' && senza.get(v.i)) l.push({ d: v.d, x, a: 0, b: senza.get(v.i), u: unita(x), gia: 1, i: v.i })
+    const x = T.get(v.id); if (!x) continue; ult.set(v.id + '|' + v.d, v.i)
+    if (v.k === 's' && v.s === 'drop' && !v.n && v.d) l.push({ d: v.d, x, drop: 1, b: x.p, u: unita(x), i: v.i })
+    if (v.k !== 'p' || unico(x)) continue
+    const k = v.id + '|' + (v.r || ''), t = ora.get(k)
+    if (v.b < v.a) { if (t && t.u === v.u && v.b >= t.a) t.b = v.b; continue }        // un passo indietro corregge l'ultimo tratto
+    if (t && t.d === v.d && t.u === v.u && t.b === v.a && !t.n0 && !v.n) { t.b = v.b; t.i = v.i } else { const z = { d: v.d, x, a: v.a, b: v.b, u: v.u, r: v.r, n0: v.n, i: v.i }; tratti.push(z); ora.set(k, z) }
   }
-  const fin = (x, d, v, r, n) => { if (!d) return; const k = [d, x.id, r || ''].join('|'), g = gg.get(k); gg.delete(k); l.push({ d, x, fin: 1, v, r, n, i: ult.get(x.id + '|' + d) || 0, ...(g && g.b > g.a && !(g.a === 0 && g.b >= totaleR(x)) ? { a: g.a, b: g.b, u: g.u } : {}) }) }
+  const fin = (x, d, v, r, n) => {
+    if (!d) return; const g = tratti.findLast(t => t.x === x && t.d === d && (t.r || 0) === r && !t.n0 && !t.via), z = { d, x, fin: 1, v, r, n, i: ult.get(x.id + '|' + d) || 0 }
+    if (g) { g.via = 1; if (g.b > g.a && !(g.a === 0 && g.b >= totaleR(x))) { z.a = g.a; z.b = g.b; z.u = g.u } } l.push(z)
+  }
   for (const x of T.values()) { if (x.s === 'completati') fin(x, x.q, x.v, 0, 1); (x.riv || []).forEach((z, n) => fin(x, z.q, z.v, z.i, n + 2)) }
-  for (const g of gg.values()) if (g.b > g.a) { const n = g.r ? (g.x.riv || []).findIndex(z => z.i === g.r) : -1; l.push({ ...g, n: !g.r ? 1 : n >= 0 ? n + 2 : g.x.ri === g.r ? volte(g.x) + 1 : 0 }) }
+  for (const g of tratti) if (!g.via && g.d && g.b > g.a) { const n = g.r ? (g.x.riv || []).findIndex(z => z.i === g.r) : -1; l.push({ ...g, n: !g.r ? 1 : n >= 0 ? n + 2 : g.x.ri === g.r ? volte(g.x) + 1 : 0 }) }
   return l.sort((a, b) => b.d.localeCompare(a.d) || b.i - a.i)
 }
 
@@ -560,9 +564,9 @@ const virg = n => String(n).replace('.', ',')
 const IC = { home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z', ind: 'M20 12H5M11 5l-7 7 7 7', len: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21', piu: 'M12 4v16M4 12h16', nov: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', io: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-5 4-7 8-7s8 2 8 7', cuore: 'M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.700-9 11.700z', riv: 'M20 11a8 8 0 0 0-14.300-4L3.500 9.500M3.500 4v5.500H9M4 13a8 8 0 0 0 14.300 4l2.200-2.500M20.500 20v-5.500H15', stat: 'M5 20v-7M12 20V5M19 20v-11', dia: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 3v18M12.500 8h3.500M12.500 12h3.500', imp: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5' }
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`
 const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5-7 5z"/></svg>'
-const VERSIONE = '1.2.5'
+const VERSIONE = '1.3.0'
 
-let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false, annoD = '', filtroD = 'tutto', soloFin = false
+let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false, annoD = 'tutto', quantiD = 150, filtroD = 'tutto', altreD = false, soloFin = false
 const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
 const VISTI = new Map()                                                    // schede trovate ma non ancora aggiunte
 const scheda = id => T.get(id) || VISTI.get(id)
@@ -621,7 +625,7 @@ const nVolte = x => `${letto(x) ? 'Letto' : 'Visto'} ${volte(x)} volte`
 const rigaR = x => `<div class="ri k-${x.k}"><button class="ti" data-a="scheda" data-id="${e(x.id)}" tabindex="-1" aria-hidden="true">${cop(x)}</button><button class="tx" data-a="scheda" data-id="${e(x.id)}"><strong>${e(x.t)}</strong><small>${e(sotto(x))}</small><small class="inz">${rot(volte(x) + 1)} ${uno(x)} ${x.rp}${totaleR(x) ? ' di ' + totaleR(x) : ''}</small><span class="ba"><i style="width:${Math.min(100, x.rp / (totaleR(x) || 1) * 100)}%"></i></span></button><div class="rx"><button class="sb" data-a="rivisto" data-id="${e(x.id)}" aria-label="Cambia il rewatch di ${e(nome(x))}">${SB}</button><button class="piu" data-a="piur" data-id="${e(x.id)}" aria-label="Segna uno in più nel rewatch di ${e(nome(x))}">+1</button></div></div>`
 function riga(x) {
   const pa = pari(x), t = totale(x), piu = x.s === 'corso' && !unico(x) && (!pa || x.k === 'manga' || x.k === 'fumetti')
-  return `<div class="ri k-${x.k}"><button class="ti" data-a="scheda" data-id="${e(x.id)}" tabindex="-1" aria-hidden="true">${cop(x)}</button><button class="tx" data-a="scheda" data-id="${e(x.id)}"><strong>${e(x.t)}</strong><small>${e(sotto(x))}</small>${x.s === 'completati' ? `<small>${dataF(x)}${x.riv?.length ? rot(volte(x), nVolte(x)) : ''}</small>${rivede(x) ? `<small>${rivedendo(x)}, ${uno(x).toLowerCase()} ${x.rp}</small>` : ''}` : punto(x) ? `<small>${punto(x)}${pa ? ', <span class="pa">in pari</span>' : ''}</small>` : ''}${t && x.s === 'corso' ? `<span class="ba"><i style="width:${Math.min(100, x.p / t * 100)}%"></i></span>` : ''}</button><div class="rx"><button class="sb" data-a="apri" data-id="${e(x.id)}" aria-label="Cambia stato di ${e(nome(x))}">${SB}</button>${piu ? `<button class="piu" data-a="piu1" data-id="${e(x.id)}" aria-label="Segna uno in più per ${e(nome(x))}">+1</button>` : x.v ? `<span class="vo" aria-label="Voto ${virg(x.v)}">${virg(x.v)}</span>` : ''}</div></div>`
+  return `<div class="ri k-${x.k}"><button class="ti" data-a="scheda" data-id="${e(x.id)}" tabindex="-1" aria-hidden="true">${cop(x)}</button><button class="tx" data-a="scheda" data-id="${e(x.id)}"><strong>${e(x.t)}</strong><small>${e(sotto(x))}</small>${x.s === 'completati' ? `<small>${dataF(x)}${x.riv?.length ? rot(volte(x), nVolte(x)) : ''}</small>${rivede(x) ? `<small>${rivedendo(x)}, ${uno(x).toLowerCase()} ${x.rp}</small>` : ''}` : punto(x) ? `<small>${punto(x)}${pa ? ', <span class="pa">in pari</span>' : ''}${x.s === 'corso' && x.v ? `<span class="dv" role="img" aria-label="Voto ${virg(x.v)}">★ ${virg(x.v)}</span>` : ''}</small>` : ''}${t && x.s === 'corso' ? `<span class="ba"><i style="width:${Math.min(100, x.p / t * 100)}%"></i></span>` : ''}</button><div class="rx"><button class="sb" data-a="apri" data-id="${e(x.id)}" aria-label="Cambia stato di ${e(nome(x))}">${SB}</button>${piu ? `<button class="piu" data-a="piu1" data-id="${e(x.id)}" aria-label="Segna uno in più per ${e(nome(x))}">+1</button>` : x.v ? `<span class="vo" aria-label="Voto ${virg(x.v)}">${virg(x.v)}</span>` : ''}</div></div>`
 }
 const pill = (v, o, a) => `<div class="pis" role="group">${o.map(([k, n]) => `<button class="pi" data-a="${a}" data-v="${e(k)}" aria-pressed="${v === k}">${e(n)}</button>`).join('')}</div>`
 const sel = () => `<div class="mo" role="group" aria-label="Coppia">${Object.entries(MO).map(([k, [n]]) => `<button data-a="mondo" data-v="${k}" aria-pressed="${k === mondo}">${n}</button>`).join('')}</div>`
@@ -653,7 +657,7 @@ const SCH = {
   scheda() {
     const x = T.get(R.id); if (!x) return indietro('') + '<p class="m">Questo titolo non è più nella tua lista.</p>'
     const t = totale(x), pa = pari(x), pr = prossimo(x), info = [x.gen?.slice(0, 5).join(', '), x.dur ? `${x.dur} minuti${unico(x) ? '' : ' a episodio'}` : ''].filter(Boolean)
-    return `<div class="k-${x.k}">${indietro('', `<button class="ib${x.pref ? ' on' : ''}" data-a="pref" data-id="${e(x.id)}" aria-pressed="${!!x.pref}" aria-label="Preferito">${ico('cuore')}</button>`)}<div class="sc"><div>${cop(x)}</div><div><h1>${e(x.t)}</h1><p class="m">${e(sotto(x))}</p>${x.s === 'corso' && !unico(x) ? `<div class="ep"><button data-a="meno1" data-id="${e(x.id)}" aria-label="Uno in meno">−</button><b>${x.p}</b><button data-a="piu1" data-id="${e(x.id)}" aria-label="Uno in più">+</button></div><p class="m" style="margin-top:8px">${t ? 'di ' + tanti(x, t) : usciti(x) ? `${UNI[unita(x)][1]}, ${usciti(x)} usciti` : UNI[unita(x)][1] + (letto(x) ? ' letti' : ' visti')}${pa ? ', <span class="pa">in pari</span>' : ''}</p>` : `${punto(x) ? `<p>${punto(x)}</p>` : ''}${x.v ? `<p><strong>Voto ${virg(x.v)}</strong></p>` : ''}${x.s === 'completati' ? `<p>${dataF(x)}</p>` : ''}`}</div></div><button class="bu a" data-a="apri" data-id="${e(x.id)}">${stato(x)}. Modifica</button>${x.s === 'completati' ? rivede(x) ? `<h2>${rivedendo(x)}</h2><div class="ep"><button data-a="menor" data-id="${e(x.id)}" aria-label="Uno in meno">−</button><b>${x.rp}</b><button data-a="piur" data-id="${e(x.id)}" aria-label="Uno in più">+</button></div><p class="m" style="margin:8px 0 0">${totaleR(x) ? 'di ' + tanti(x, totaleR(x)) : uno(x)}</p><div class="bu2"><button class="bu" data-a="smetti" data-id="${e(x.id)}">Smetti</button><button class="bu" data-a="rivisto" data-id="${e(x.id)}">Modifica</button></div>` : `<button class="bu bi" data-a="rivisto" data-id="${e(x.id)}">${ico('riv')}${rivisto(x)}</button>` : ''}${x.riv?.length ? `<h2>${nVolte(x)}</h2><div class="vl"><div><span>1ª</span><span>${x.q ? dataQ(x.q).replace(/^\S+ (il|nel) /, '') : 'Data non ricordata'}</span><b>${x.v ? '★ ' + virg(x.v) : ''}</b></div>${x.riv.map((z, n) => `<button data-a="volta" data-id="${e(x.id)}" data-v="${n}"><span>${n + 2}ª</span><span>${z.q ? dataQ(z.q).replace(/^\S+ (il|nel) /, '') : 'Data non ricordata'}</span><b>${z.v ? '★ ' + virg(z.v) : ''}</b><u>Modifica</u></button>`).join('')}</div>` : ''}${x.s === 'corso' && !unico(x) && !x.ep?.length && (!t || x.cont) && !(t && x.p >= t) ? `<button class="bu" data-a="inpari" data-id="${e(x.id)}">${x.pm === x.p && x.pm != null ? 'Non sono più in pari' : 'Sono in pari con le uscite'}</button>` : ''}${pr ? `<p style="margin:16px 0 0">${pr.n ? 'Episodio ' + pr.n : 'Uscita'}: <strong>${quando(pr.d)}</strong></p>` : ''}${x.trama ? `<h2>Trama</h2><p class="trama" id="trama">${e(x.trama)}</p><button class="ln" data-a="trama" id="tuttaT" hidden>Leggi tutta</button>` : ''}${info.length ? `<p class="m" style="margin-top:12px">${e(info.join('. '))}</p>` : ''}<h2>Le tue note</h2><textarea id="nota" maxlength="4000" aria-label="Le tue note" placeholder="Solo per te">${e(x.nota || '')}</textarea><div id="colleg"></div>${x.o && norm(x.o) !== norm(x.t) ? `<p class="m" style="margin-top:20px">Titolo originale: ${e(x.o)}</p>` : ''}<button class="ln" data-a="vai" data-v="mano" data-id="${e(x.id)}">Correggi titolo, totale o copertina</button></div>`
+    return `<div class="k-${x.k}">${indietro('', `<button class="ib${x.pref ? ' on' : ''}" data-a="pref" data-id="${e(x.id)}" aria-pressed="${!!x.pref}" aria-label="Preferito">${ico('cuore')}</button>`)}<div class="sc"><div>${cop(x)}</div><div><h1>${e(x.t)}</h1><p class="m">${e(sotto(x))}</p>${x.s === 'corso' && x.v ? `<p><strong>Voto ${virg(x.v)}</strong></p>` : ''}${x.s === 'corso' && !unico(x) ? `<div class="ep"><button data-a="meno1" data-id="${e(x.id)}" aria-label="Uno in meno">−</button><b>${x.p}</b><button data-a="piu1" data-id="${e(x.id)}" aria-label="Uno in più">+</button></div><p class="m" style="margin-top:8px">${t ? 'di ' + tanti(x, t) : usciti(x) ? `${UNI[unita(x)][1]}, ${usciti(x)} usciti` : UNI[unita(x)][1] + (letto(x) ? ' letti' : ' visti')}${pa ? ', <span class="pa">in pari</span>' : ''}</p>` : `${punto(x) ? `<p>${punto(x)}</p>` : ''}${x.v ? `<p><strong>Voto ${virg(x.v)}</strong></p>` : ''}${x.s === 'completati' ? `<p>${dataF(x)}</p>` : ''}`}</div></div><button class="bu a" data-a="apri" data-id="${e(x.id)}">${stato(x)}. Modifica</button>${x.s === 'completati' ? rivede(x) ? `<h2>${rivedendo(x)}</h2><div class="ep"><button data-a="menor" data-id="${e(x.id)}" aria-label="Uno in meno">−</button><b>${x.rp}</b><button data-a="piur" data-id="${e(x.id)}" aria-label="Uno in più">+</button></div><p class="m" style="margin:8px 0 0">${totaleR(x) ? 'di ' + tanti(x, totaleR(x)) : uno(x)}</p><div class="bu2"><button class="bu" data-a="smetti" data-id="${e(x.id)}">Smetti</button><button class="bu" data-a="rivisto" data-id="${e(x.id)}">Modifica</button></div>` : `<button class="bu bi" data-a="rivisto" data-id="${e(x.id)}">${ico('riv')}${rivisto(x)}</button>` : ''}${x.riv?.length ? `<h2>${nVolte(x)}</h2><div class="vl"><div><span>1ª</span><span>${x.q ? dataQ(x.q).replace(/^\S+ (il|nel) /, '') : 'Data non ricordata'}</span><b>${x.v ? '★ ' + virg(x.v) : ''}</b></div>${x.riv.map((z, n) => `<button data-a="volta" data-id="${e(x.id)}" data-v="${n}"><span>${n + 2}ª</span><span>${z.q ? dataQ(z.q).replace(/^\S+ (il|nel) /, '') : 'Data non ricordata'}</span><b>${z.v ? '★ ' + virg(z.v) : ''}</b><u>Modifica</u></button>`).join('')}</div>` : ''}${x.s === 'corso' && !unico(x) && !x.ep?.length && (!t || x.cont) && !(t && x.p >= t) ? `<button class="bu" data-a="inpari" data-id="${e(x.id)}">${x.pm === x.p && x.pm != null ? 'Non sono più in pari' : 'Sono in pari con le uscite'}</button>` : ''}${pr ? `<p style="margin:16px 0 0">${pr.n ? 'Episodio ' + pr.n : 'Uscita'}: <strong>${quando(pr.d)}</strong></p>` : ''}${x.trama ? `<h2>Trama</h2><p class="trama" id="trama">${e(x.trama)}</p><button class="ln" data-a="trama" id="tuttaT" hidden>Leggi tutta</button>` : ''}${info.length ? `<p class="m" style="margin-top:12px">${e(info.join('. '))}</p>` : ''}<h2>Le tue note</h2><textarea id="nota" maxlength="4000" aria-label="Le tue note" placeholder="Solo per te">${e(x.nota || '')}</textarea><div id="colleg"></div>${x.o && norm(x.o) !== norm(x.t) ? `<p class="m" style="margin-top:20px">Titolo originale: ${e(x.o)}</p>` : ''}<button class="ln" data-a="vai" data-v="mano" data-id="${e(x.id)}">Correggi titolo, totale o copertina</button></div>`
   },
   nov() {
     const l = M.novita.filter(n => !solo || !n.l)
@@ -662,20 +666,22 @@ const SCH = {
   io() {
     const num = s => [...T.values()].filter(x => mioMondo(x) && x.s === s).length, pr = recenti([...T.values()].filter(x => mioMondo(x) && x.pref))
     const vis = new Set(), att = []; for (let i = D.length - 1; i >= 0 && att.length < 12; i--) { const v = D[i], x = T.get(v.id); if (!x || vis.has(v.id) || !mioMondo(x)) continue; vis.add(v.id); att.push([x, v]) }
-    return `<div class="bn">${M.sfondo ? `<img src="${e(M.sfondo)}" alt="">` : '<svg class="bg" viewBox="0 0 600 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="150" fill="var(--b1)"/><circle cx="430" cy="74" r="46" fill="var(--b3)"/><path d="M0 112 90 62l70 42 96-72 120 84 84-46 140 62v70H0z" fill="var(--b2)"/><path d="M0 130q150-34 300-6t300-10v40H0z" fill="var(--f)"/></svg>'}<button class="tn" data-a="vai" data-v="imp" aria-label="Impostazioni">${ico('imp')}</button></div><button class="te" data-a="vai" data-v="chi" aria-label="Modifica il profilo"><span class="av">${M.ritratto ? `<img src="${e(M.ritratto)}" alt="">` : e((M.nome || 'S')[0].toUpperCase())}</span><div><h1>${e(M.nome || 'Il tuo nome')}</h1><p>${e(M.frase || 'Tocca per scrivere la tua frase')}</p></div></button>${sel()}<div class="nu3">${['iniziare', 'corso', 'completati'].map(s => `<button data-a="lista" data-v="${s}"><b>${num(s)}</b>${NS[s]}</button>`).join('')}</div><div class="bu2"><button class="bu bi" data-a="vai" data-v="stat">${ico('stat')}Statistiche</button><button class="bu bi" data-a="vai" data-v="diario">${ico('dia')}Diario</button></div><h2>Ultime attività</h2>${fila(att.map(([x, v]) => tess(x, `${v.r ? x.ri === v.r ? uno(x) + ' ' + x.rp : rivisto(x) : v.k === 'p' && x.s === 'corso' ? uno(x) + ' ' + x.p : stato(x)}, ${quando(giorno(new Date(v.h)))}`)))}<h2>Preferiti</h2>${pr.length ? fila(pr.map(x => tess(x))) : '<p class="m">Tocca il cuore nella scheda di un titolo.</p>'}`
+    return `<div class="bn">${M.sfondo ? `<img src="${e(M.sfondo)}" alt="">` : '<svg class="bg" viewBox="0 0 600 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="150" fill="var(--b1)"/><circle cx="430" cy="74" r="46" fill="var(--b3)"/><path d="M0 112 90 62l70 42 96-72 120 84 84-46 140 62v70H0z" fill="var(--b2)"/><path d="M0 130q150-34 300-6t300-10v40H0z" fill="var(--f)"/></svg>'}<button class="tn" data-a="vai" data-v="imp" aria-label="Impostazioni">${ico('imp')}</button></div><button class="te" data-a="vai" data-v="chi" aria-label="Modifica il profilo"><span class="av">${M.ritratto ? `<img src="${e(M.ritratto)}" alt="">` : e((M.nome || 'S')[0].toUpperCase())}</span><div><h1>${e(M.nome || 'Il tuo nome')}</h1><p>${e(M.frase || 'Tocca per scrivere la tua frase')}</p></div></button>${sel()}<div class="nu3">${['iniziare', 'corso', 'completati'].map(s => `<button data-a="lista" data-v="${s}"><b>${num(s)}</b>${NS[s]}</button>`).join('')}</div><div class="bu2"><button class="bu bi" data-a="vai" data-v="stat">${ico('stat')}Statistiche</button><button class="bu bi" data-a="vai" data-v="diario">${ico('dia')}Diario</button></div><h2>Ultime attività</h2>${fila(att.map(([x, v]) => tess(x, `${v.r ? x.ri === v.r ? uno(x) + ' ' + x.rp : rivisto(x) : v.k === 'p' && x.s === 'corso' ? uno(x) + ' ' + x.p : stato(x)}${!v.d ? '' : v.d.length > 4 ? ', ' + quando(v.d) : ', nel ' + v.d}`)))}<h2>Preferiti</h2>${pr.length ? fila(pr.map(x => tess(x))) : '<p class="m">Tocca il cuore nella scheda di un titolo.</p>'}`
   },
   diario() {
-    const tutte = vociDiario(), anni = [...new Set(tutte.map(v => v.d.slice(0, 4)))].sort().reverse(); if (!anni.includes(annoD)) annoD = anni[0] || ''
-    const qui = tutte.filter(v => v.d.startsWith(annoD) && (filtroD === 'tutto' || gruppo(v.x) === filtroD) && (!soloFin || v.fin)), mesi = new Map(); let g = ''
+    const tutte = vociDiario(), anni = [...new Set(tutte.map(v => v.d.slice(0, 4)))].sort().reverse(); if (!anni.includes(annoD)) annoD = 'tutto'
+    const qui = tutte.filter(v => (annoD === 'tutto' || v.d.startsWith(annoD)) && (filtroD === 'tutto' || gruppo(v.x) === filtroD) && (!soloFin || v.fin)), mesi = new Map(); let g = ''
     for (const v of qui) { const m = v.d.slice(0, 7); if (!mesi.has(m)) mesi.set(m, []); mesi.get(m).push(v) }
     const voce = v => {
       const { x } = v, d = new Date(v.d + 'T12:00'), nuovo = v.d !== g, [u0, u1] = UNI[v.u] || UNI.ep; g = v.d
       const ep = v.b == null || !v.b ? '' : v.drop ? `${u0.toLowerCase()} ${v.b}` : v.b - v.a === 1 ? `${u0} ${v.b}` : `${u1[0].toUpperCase() + u1.slice(1)} ${v.a + 1}-${v.b}`
-      const t = v.drop ? 'Drop' + (ep ? ', ' + ep : '') : v.gia ? `Già a ${u0.toLowerCase()} ${v.b}` : v.fin ? unico(x) ? '' : 'Finito' + (ep ? ', ' + ep.toLowerCase() : '') : ep
+      const t = v.drop ? 'Drop' + (ep ? ', ' + ep : '') : v.n0 ? `Arrivato a ${u0.toLowerCase()} ${v.b}` : v.fin ? unico(x) ? '' : 'Finito' + (ep ? ', ' + ep.toLowerCase() : '') : ep
       return `<button class="dr k-${x.k}${nuovo ? '' : ' st2'}" data-a="scheda" data-id="${e(x.id)}"><span class="dg">${v.d.length < 10 ? '' : nuovo ? `<b>${+v.d.slice(8)}</b><i>${d.toLocaleDateString('it-IT', { weekday: 'short' })}</i>` : ''}</span>${cop(x)}<span class="dt"><strong>${e(nome(x))} <em>${x.y || ''}</em></strong><span>${v.fin && v.v ? `<span class="dv" role="img" aria-label="Voto ${virg(v.v)}">★ ${virg(v.v)}</span>` : ''}${v.fin && x.pref ? `<span class="hh1" role="img" aria-label="Preferito">${ico('cuore')}</span>` : ''}${v.r ? rot(v.n) : ''}${t ? `<span>${e(t)}</span>` : ''}</span></span></button>`
     }
-    const tm = m => m.length < 7 ? 'Senza giorno' : (s => s[0].toUpperCase() + s.slice(1))(new Date(m + '-15T12:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })), nf = l => { const n = l.filter(v => v.fin).length; return n ? `${n} ${n === 1 ? 'finito' : 'finiti'}` : '' }
-    return `${indietro('Diario', anni.length ? `<select id="annoD" class="pi" aria-label="Anno">${anni.map(a => `<option${a === annoD ? ' selected' : ''}>${a}</option>`).join('')}</select>` : '').replace('te0 sm', 'te0 sm dd')}${tutte.length ? `<div class="pis"><button class="pi" data-a="solofin" aria-pressed="${soloFin}">Solo finiti</button><i class="sp"></i>${[['tutto', 'Tutto'], ...Object.entries(GR).map(([k, z]) => [k, z[0]])].map(([k, n]) => `<button class="pi" data-a="filtrod" data-v="${k}" aria-pressed="${filtroD === k}">${n}</button>`).join('')}</div>${[...mesi].map(([m, l]) => `<section><h2 class="ms">${tm(m)}<span>${nf(l)}</span></h2>${l.map(voce).join('')}</section>`).join('') || '<p class="m" style="margin-top:20px">Niente con questi filtri.</p>'}` : '<p class="m">Qui trovi, giorno per giorno, gli episodi che segni e i titoli che finisci.</p>'}`
+    const tm = m => m.length < 7 ? annoD === 'tutto' ? m + ', senza giorno' : 'Senza giorno' : (s => s[0].toUpperCase() + s.slice(1))(new Date(m + '-15T12:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })), nf = l => { const n = l.filter(v => v.fin).length; return n ? `${n} ${n === 1 ? 'finito' : 'finiti'}` : '' }
+    let resto = quantiD; const pezzi = []; for (const [m, l] of mesi) { if (resto <= 0) break; pezzi.push([m, l, l.slice(0, resto)]); resto -= l.length }        // con anni di voci si disegnano le prime, le altre scorrendo
+    altreD = resto < 0 || pezzi.length < mesi.size
+    return `${indietro('Diario', anni.length ? `<select id="annoD" class="pi" aria-label="Anno"><option value="tutto"${annoD === 'tutto' ? ' selected' : ''}>Tutto</option>${anni.map(a => `<option${a === annoD ? ' selected' : ''}>${a}</option>`).join('')}</select>` : '').replace('te0 sm', 'te0 sm dd')}${tutte.length ? `<div class="pis"><button class="pi" data-a="solofin" aria-pressed="${soloFin}">Solo finiti</button><i class="sp"></i>${[['tutto', 'Tutto'], ...Object.entries(GR).map(([k, z]) => [k, z[0]])].map(([k, n]) => `<button class="pi" data-a="filtrod" data-v="${k}" aria-pressed="${filtroD === k}">${n}</button>`).join('')}</div>${pezzi.map(([m, l, vis]) => `<section><h2 class="ms">${tm(m)}<span>${nf(l)}</span></h2>${vis.map(voce).join('')}</section>`).join('') || '<p class="m" style="margin-top:20px">Niente con questi filtri.</p>'}` : '<p class="m">Qui trovi, giorno per giorno, gli episodi che segni e i titoli che finisci.</p>'}`
   },
   stat() {
     const anni = [...new Set(D.map(v => (v.d || '').slice(0, 4)).filter(a => a))].sort().reverse(), qui = d => annoS === 'sempre' || (d || '').startsWith(annoS)
@@ -798,7 +804,7 @@ function risultati() {
 function aggiornaRis() { const r = $('ris'); if (r) { r.innerHTML = risultati(); guarda(r) } }
 
 // ---- pannello del segnalibro: una bozza, si applica solo con Salva
-let fo = null, annoU = 'oggi'
+let fo = null, annoU = 'oggi', annoC = ''
 const maxi = x => unita(x) === 'ep' && totale(x) ? totale(x) : Math.max(totale(x), usciti(x) + 30, (x.p || 0) + 60, 150)
 function apri(x, s) {
   const y = copia(x), nuovo = !T.has(x.id); y.v ||= 0; y.p ||= 0
@@ -812,29 +818,58 @@ async function caricaStagioni() {
   try { const v = await serieTv(x.tv[0]); if (fo !== f) return; f.sv = v; f.sta = stagioni(v); f.base = copia(x); f.att = 0; if (f.sta.length) scegliStagione(x.st ?? (x.vuole && f.sta.some(s => s.s === x.vuole) ? x.vuole : f.sta.find(s => !T.has(radiceS(x) + ':' + s.s))?.s ?? f.sta[0].s)); foglio() } catch (er) { if (fo === f) { f.att = 0; f.errS = er.tipo || 'fonte'; foglio() } }
 }
 function scegliStagione(s) { const f = fo, y = candidataStagione(f.base, f.sv, s), g = T.get(y.id); f.x = g ? copia(g) : y; f.nuovo = !g; f.scelta = s; f.p = g ? g.p : 0; f.s = g ? g.s : f.s; f.v = g ? g.v : f.v; if (g?.s === 'completati') f.q = g.q; else if (f.s === 'completati') f.p = totale(y) || usciti(y); f.scrivi = maxi(f.x) > 600 }
-const dataScelta = () => fo.q ?? (annoU === 'oggi' ? giorno() : annoU)
+// ---- quando: una scelta sola fra Oggi, Giorno, Anno e Non ricordo, uguale per i completati e per In corso
+const dataScelta = () => fo.q ?? fo.qc ?? (fo.riv || annoU === 'oggi' ? giorno() : annoU)
+const primaP = () => { const g = T.get(fo.x.id); return !g ? 0 : fo.riv ? rivede(g) ? g.rp : 0 : g.p }
+// l'avanzamento che ha portato al numero di adesso: se il numero non cambia, la data che si vede e si corregge e' la sua
+const ultimoP = () => { const g = T.get(fo.x.id), r = fo.riv ? g?.ri || -1 : 0, v = D.findLast(v => v.id === fo.x.id && v.k === 'p' && (v.r || 0) === r); return v && v.b === fo.p && v.b > v.a && (v.u === 'film' || v.u === unita(fo.x)) ? v : null }
+const fermo = () => T.has(fo.x.id) && !fo.nuovo && fo.p === primaP()
+const cambioU = () => { const g = T.get(fo.x.id); return !fo.riv && g && unita(g) !== unita(fo.x) }
+const dataCorso = () => fo.qc ?? (fermo() ? ultimoP()?.d ?? '' : fo.nuovo && fo.p > 3 ? annoC : giorno())
+const spento = () => fo.s !== 'corso' ? '' : !fo.p ? `Prima scegli ${letto(fo.x) ? 'a che punto sei' : "l'episodio"}.` : cambioU() ? 'Il passaggio fra capitoli e volumi non va nel diario.' : fermo() && !ultimoP() ? 'Cambia il numero per segnare una data.' : ''
+const dataOra = () => fo.s === 'corso' ? dataCorso() : dataScelta()
+const modo = () => { const q = dataOra(); return fo.modo || (q === giorno() ? 'o' : q.length > 4 ? 'g' : q ? 'a' : 'n') }
+const metteData = q => { fo.manca = 0; if (fo.s === 'corso') fo.qc = q; else fo.q = q }
+function quandoDentro() {
+  const no = spento(), q = dataOra(), m = no ? '' : modo(), o = giorno(), A = new Date().getFullYear()
+  const b = (k, a, v, n) => `<button data-a="${a}"${v == null ? '' : ` data-v="${v}"`} aria-pressed="${m === k}"${no ? ' disabled' : ''}>${n}</button>`
+  const sotto = no ? `<p class="m">${no}</p>` : m === 'o' ? `<p class="m">${new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>`
+    : m === 'g' ? `<input id="fd" type="date" max="${o}" min="1950-01-01" value="${q.length > 4 ? q : ''}" aria-label="Giorno">`
+    : m === 'a' ? `<div class="an" role="group" aria-label="Anno">${Array.from({ length: A - 1949 }, (_, i) => String(A - i)).map(a => `<button data-a="f-q" data-v="${a}" aria-pressed="${a === q}">${a}</button>`).join('')}</div>`
+    : '<p class="m">Nel diario non comparirà.</p>'
+  return `<div class="sg qs${no ? ' spento' : ''}" role="group" aria-label="Data">${b('o', 'f-q', o, 'Oggi')}${b('g', 'f-g', null, 'Giorno')}${b('a', 'f-alt', null, 'Anno')}${b('n', 'f-q', '', 'Non ricordo')}</div><div class="qz">${sotto}</div>${fo.manca ? '<p class="m" role="alert" style="margin:8px 0 0">Scegli un giorno, non dopo oggi.</p>' : ''}`
+}
+// si ridisegna solo questa parte, e solo se cambia: la rotella sopra puo' essere in movimento
+function aggiornaQuando() {
+  const w = $('qd'); if (!w) return; const h = quandoDentro(); if (w.dataset.h === h) return
+  const f = w.contains(document.activeElement) ? document.activeElement.dataset : null; w.innerHTML = h; w.dataset.h = h; ascoltaQuando()
+  if (f?.a) (w.querySelector(`[data-a="${f.a}"][data-v="${f.v}"]`) || w.querySelector(`[data-a="${f.a}"]`))?.focus({ preventScroll: true })
+}
+function ascoltaQuando() {
+  const a = $('qd')?.querySelector('.an'), s = a?.querySelector('[aria-pressed=true]'); if (s) a.scrollLeft = s.offsetLeft - (a.clientWidth - s.offsetWidth) / 2
+  // un giorno non valido non resta scritto facendo finta di niente: vale come non scelto
+  $('fd')?.addEventListener('change', ev => { const v = ev.target.value, si = v && v >= '1950' && v <= giorno(); fo.modo = 'g'; if (fo.s === 'corso') fo.qc = si ? v : ''; else fo.q = si ? v : ''; if (si && fo.manca) { fo.manca = 0; $('qd').querySelector('[role=alert]')?.remove() } })
+}
 function foglio(fuoco) {
   const v = $('app').querySelector('.ov'); if (!fo) { v?.remove(); for (const d of [$('vi'), $('nav')]) d.inert = false; toast(); return }
-  const { x, s, p } = fo, F = unico(x), A = new Date().getFullYear(), o = giorno(), q = dataScelta(), sc = v?.querySelector('.bc')?.scrollTop || 0
+  const { x, s, p } = fo, F = unico(x), sc = v?.querySelector('.bc')?.scrollTop || 0
   const sta = x.k === 'serie' && fo.nuovo !== undefined && fo.sta?.length ? `<h2 style="margin-top:0">Quale stagione?</h2><div class="pis">${fo.sta.map(z => `<button class="pi" data-a="f-sta" data-v="${z.s}" aria-pressed="${fo.scelta === z.s}">${z.s}${T.has(radiceS(x) + ':' + z.s) ? ' ✓' : ''}</button>`).join('')}<button class="pi" data-a="f-sta" data-v="0" aria-pressed="${fo.scelta === 0}">Tutta la serie</button></div><div style="height:16px"></div>` : fo.att ? '<p class="m">Carico le stagioni...</p>' : fo.errS ? `<p class="m">${ERR[fo.errS] || ERR.fonte} Le stagioni non si sono caricate.</p><button class="ln" data-a="f-ris">Riprova</button>` : ''
   const un = x.k === 'manga' && !fo.riv ? `<div class="pis wr" style="margin-top:14px;justify-content:center">${['cap', 'vol'].map(u => `<button class="pi" data-a="f-u" data-v="${u}" aria-pressed="${unita(x) === u}">${u === 'cap' ? 'Capitoli' : 'Volumi'}</button>`).join('')}</div>` : ''
   const numero = F || s === 'completati' && (fo.riv || totale(x)) ? '' : `<div class="ro"><span>${uno(x)}</span>${fo.scrivi ? `<input class="nx" id="nx" type="number" inputmode="numeric" min="0" max="20000" value="${p}" aria-label="${uno(x)}">` : `<div class="wh" id="wh" tabindex="0" role="spinbutton" aria-label="${uno(x)}" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="${maxi(x)}">${Array.from({ length: maxi(x) + 1 }, (_, i) => `<button data-a="f-nu" data-v="${i}" tabindex="-1"${i === p ? ' class="x"' : ''}>${i}</button>`).join('')}</div>`}<span>${fo.riv ? totaleR(T.get(x.id)) ? 'di ' + totaleR(T.get(x.id)) : '' : totale(x) ? 'di ' + totale(x) : usciti(x) ? usciti(x) + ' usciti' : ''}</span></div><div class="centro"><button class="ln" data-a="f-sc">${fo.scrivi ? 'Torna alla rotella' : 'Scrivi il numero'}</button></div>`
-  const acceso = fo.giorno ? 'g' : fo.altro ? 'a' : q === o ? 'o' : q.length > 4 ? 'g' : q || '?'        // una sola scelta accesa alla volta
-  const anni = [A - 1, A - 2, A - 3, A - 4].map(String); if (q.length === 4 && !anni.includes(q)) anni.push(q)
-  const fin = s !== 'completati' ? '' : `<h2>${fo.riv ? `Quando l'hai ${rivisto(x).toLowerCase()}?` : letto(x) ? 'Quando l\'hai finito?' : F ? 'Quando l\'hai visto?' : 'Quando l\'hai finito?'}</h2><div class="pis wr"><button class="pi" data-a="f-q" data-v="${o}" aria-pressed="${acceso === 'o'}">Oggi</button><button class="pi" data-a="f-g" aria-pressed="${acceso === 'g'}">${q.length > 4 && q !== o ? dataBreve(q) : 'Un giorno'}</button>${anni.map(a => `<button class="pi" data-a="f-q" data-v="${a}" aria-pressed="${acceso === a}">${a}</button>`).join('')}<button class="pi" data-a="f-alt" aria-pressed="${acceso === 'a'}">Altro anno</button><button class="pi" data-a="f-q" data-v="" aria-pressed="${acceso === '?'}">Non ricordo</button></div>${fo.giorno ? `<input id="fd" type="date" max="${o}" min="1950-01-01" value="${q.length > 4 ? q : ''}" aria-label="Giorno" style="margin-top:10px">` : ''}${fo.altro ? `<select id="fa" aria-label="Anno" style="margin-top:10px"><option value="">Scegli l'anno</option>${Array.from({ length: A - 1959 }, (_, i) => A - i).map(a => `<option${q === String(a) ? ' selected' : ''}>${a}</option>`).join('')}</select>` : ''}${fo.manca ? `<p class="m" role="alert" style="margin:8px 0 0">${fo.altro ? 'Scegli l\'anno' : 'Scegli il giorno'}, oppure tocca un altro pulsante.</p>` : ''}<h2>${fo.riv ? 'Che voto gli dai stavolta?' : 'Che voto gli dai?'} <span>${fo.riv && T.get(x.id).v ? 'La prima: ' + virg(T.get(x.id).v) : 'Puoi saltarlo'}</span></h2>${voto()}`
+  const corso = s === 'corso' && !F, fin = s !== 'completati' && !corso ? '' : `<h2>${corso ? 'Quando ci sei arrivato?' : fo.riv ? `Quando l'hai ${rivisto(x).toLowerCase()}?` : F ? 'Quando l\'hai visto?' : 'Quando l\'hai finito?'}</h2><div id="qd">${quandoDentro()}</div>${corso && fo.riv ? '' : `<h2>${fo.riv ? 'Che voto gli dai stavolta?' : 'Che voto gli dai?'} <span>${corso ? 'Per ora' : fo.riv && T.get(x.id).v ? 'La prima: ' + virg(T.get(x.id).v) : 'Puoi saltarlo'}</span></h2>${voto()}`}`
   const h = `<button data-a="f-ch" aria-label="Chiudi senza salvare"></button><div class="bs k-${x.k}" role="dialog" aria-modal="true" aria-label="${e(nome(x))}"><button class="gp" data-a="f-ch" aria-label="Chiudi"></button><div class="bh">${cop(x)}<span><strong>${e(x.t)}</strong><small>${fo.riv ? `${fo.n != null ? fo.n + 2 : volte(T.get(x.id)) + 1}ª volta. ${T.get(x.id).q ? 'Resta fra i completati del ' + T.get(x.id).q.slice(0, 4) : 'Resta fra i completati'}` : e(sotto(x))}</small></span></div>${sta && !fo.sta ? sta : ''}<div class="sg${F ? ' tre' : ''}${fo.riv ? ' due' : ''}"${fo.riv && (F || fo.n != null) ? ' hidden' : ''} role="group" aria-label="Stato">${(fo.riv ? [['completati', 'Finito'], ['corso', letto(x) ? 'Lo sto rileggendo' : 'Lo sto rivedendo']] : Object.entries(NS)).filter(a => fo.riv || !F || a[0] !== 'corso').map(([k, n]) => `<button data-a="f-s" data-v="${k}" aria-pressed="${k === s}">${n}</button>`).join('')}</div><div class="bc">${!fo.riv && fo.ult === 'completati' && s === 'corso' ? `<p class="m" style="margin:14px 0 0">Così esce dai completati e perde la data. Se lo stai ${letto(x) ? 'rileggendo' : 'rivedendo'}, può restare dov'è.</p><button class="ln" data-a="f-rv">${letto(x) ? 'Lo sto rileggendo' : 'Lo sto rivedendo'}</button>` : ''}${fo.sta ? '<div style="height:16px"></div>' + sta : ''}${un}${numero}${fin}</div><div class="bb2">${fo.nuovo || fo.riv && fo.n == null ? '<button data-a="f-ch">Annulla</button>' : '<button data-a="f-ri">Rimuovi</button>'}<button data-a="f-ok"${fo.att ? ' disabled' : ''}>Salva</button></div></div>`
   if (v) { v.innerHTML = h; v.querySelector('.bs').style.animation = 'none'; v.querySelector('.bc').scrollTop = sc } else $('app').insertAdjacentHTML('beforeend', `<div class="ov">${h}</div>`)
   const O = $('app').querySelector('.ov'); guarda(O)
   for (const d of [$('vi'), $('nav')]) d.inert = true
   const w = $('wh'); if (w) {
     w.scrollTop = p * 50; let t = 0
-    w.addEventListener('scroll', () => { const n = Math.min(maxi(fo?.x || x), Math.max(0, Math.round(w.scrollTop / 50))); if (!fo || $('wh') !== w) return; if (n !== fo.p) { w.querySelector('.x')?.classList.remove('x'); w.children[n]?.classList.add('x'); fo.p = n; w.setAttribute('aria-valuenow', n) } clearTimeout(t); t = setTimeout(() => { if (fo && $('wh') === w && regola()) statoNuovo() }, 180) }, { passive: true })
+    w.addEventListener('scroll', () => { const n = Math.min(maxi(fo?.x || x), Math.max(0, Math.round(w.scrollTop / 50))); if (!fo || $('wh') !== w) return; if (n !== fo.p) { w.querySelector('.x')?.classList.remove('x'); w.children[n]?.classList.add('x'); fo.p = n; w.setAttribute('aria-valuenow', n) } clearTimeout(t); t = setTimeout(() => { if (!fo || $('wh') !== w) return; if (regola()) statoNuovo(); else aggiornaQuando() }, 180) }, { passive: true })
     w.addEventListener('keydown', ev => { const k = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[ev.key]; if (k) { ev.preventDefault(); w.scrollTop = (fo.p + k) * 50 } })
   }
   ascoltaVoto()
-  $('nx')?.addEventListener('input', ev => { fo.p = Math.min(20000, Math.max(0, parseInt(ev.target.value) || 0)); if (regola()) statoNuovo() })
-  $('fd')?.addEventListener('change', ev => { if (ev.target.value && ev.target.value <= giorno()) { fo.q = ev.target.value; fo.giorno = fo.manca = 0; foglio() } })
-  $('fa')?.addEventListener('change', ev => { if (ev.target.value) { fo.q = ev.target.value; fo.altro = fo.manca = 0; foglio() } })
+  $('nx')?.addEventListener('input', ev => { fo.p = Math.min(20000, Math.max(0, parseInt(ev.target.value) || 0)); if (regola()) statoNuovo(); else aggiornaQuando() })
+  if ($('qd')) $('qd').dataset.h = quandoDentro()
+  ascoltaQuando()
   if (fuoco) (fo.riv ? O.querySelector('.bb2 [data-a="f-ok"]') : O.querySelector('.sg [aria-pressed=true]')).focus({ preventScroll: true })
 }
 // voto: dieci stelle da toccare o scorrere, mezzi compresi, e due pulsanti per aggiustare di mezzo punto
@@ -857,21 +892,23 @@ function ascoltaVoto() {
 }
 // il numero trascina lo stato: dall'1 in poi e' In corso, all'ultimo e' Completato
 function regola() { if (fo.riv) { const t = totaleR(T.get(fo.x.id)); if (fo.s !== 'corso' || !t || fo.p < t) return false; fo.s = 'completati'; return true } const { x, s, p } = fo, t = totale(x), fin = t && (unita(x) !== 'ep' || !x.ep?.length || usciti(x) >= t); let n = s; if (n === 'iniziare' && p > 0) n = 'corso'; if (n === 'corso' && fin && p >= t) n = 'completati'; if (n === s) return false; fo.s = n; return true }
-function statoNuovo() { if (fo.s === 'completati') { if (!fo.riv && totale(fo.x)) fo.p = totale(fo.x); foglio() } else for (const b of $('app').querySelectorAll('.ov [data-a="f-s"]')) b.setAttribute('aria-pressed', b.dataset.v === fo.s) }
+function statoNuovo() { fo.modo = null; if (fo.s === 'completati' && !fo.riv && totale(fo.x)) fo.p = totale(fo.x); foglio() }
 // pannello del rewatch: nuovo, in corso, oppure uno gia' finito da correggere (n)
 function apriR(x, s, n) { statoR(x, s, n); history.pushState({ ...R, b: 1 }, ''); $('app').querySelector('.to')?.remove(); foglio(true) }
 function statoR(x, s, n) {
   const y = copia(x), z = n == null ? null : x.riv[n], corso = n == null && rivede(x); y.p = corso ? x.rp : 0
-  fo = { x: y, riv: 1, n, corso, s: s || (corso ? 'corso' : 'completati'), p: corso ? x.rp : 0, v: z?.v || 0, q: z ? z.q || '' : giorno(), scrivi: maxi(y) > 600, ult: '' }
+  fo = { x: y, riv: 1, n, corso, s: s || (corso ? 'corso' : 'completati'), p: corso ? x.rp : 0, v: z?.v || 0, q: z ? z.q || '' : null, scrivi: maxi(y) > 600, ult: '' }
 }
 // le volte si contano in ordine di data, anche se registrate dopo; quelle senza data per prime
 const inOrdine = l => l.sort((a, b) => a.q < b.q ? -1 : a.q > b.q ? 1 : a.i - b.i)
+// corretta solo la data, a numero fermo: si sposta l'ultimo avanzamento (e l'inizio, se era insieme)
+function dataMossa() { const v = fo.qc != null && !spento() && fermo() && ultimoP(); return v && v.d !== fo.qc ? D.filter(z => z === v || z.id === v.id && z.k === 's' && z.n && z.s === 'corso' && z.d === v.d) : [] }
 function salvaR() {
   const f = fo, prima = copia(T.get(f.x.id)), y = copia(prima), t = totaleR(prima); let ev = [], tolti = [], testo
   if (f.n != null) {
     const z = y.riv[f.n], q = dataScelta(); if (q !== z.q) { tolti = D.filter(v => v.id === y.id && v.r === z.i && v.d === z.q); ev = tolti.map(v => ({ ...v, d: q })) } z.q = q; z.v = f.v; y.riv = inOrdine(y.riv); testo = 'rewatch corretto'
   } else {
-    const r = y.ri || nuovoI(), a = prima.rp || 0, fin = f.s === 'completati', b = fin ? unico(y) ? 1 : t || a : f.p, d = fin ? f.q : giorno(); delete y.rp; delete y.ri
+    const r = y.ri || nuovoI(), a = prima.rp || 0, fin = f.s === 'completati', mosso = fin ? [] : dataMossa(), b = fin ? unico(y) ? 1 : t || a : f.p, d = fin ? dataScelta() : dataCorso(); tolti = mosso; ev = mosso.map(v => ({ ...v, d })); delete y.rp; delete y.ri
     if (a !== b) ev.push({ k: 'p', d, h: Date.now(), a, b, u: unico(y) ? 'film' : unita(y), m: y.dur || 0, r, ...(Math.abs(b - a) > 1 ? { g: 1 } : {}) })
     if (fin) { y.riv = inOrdine([...(y.riv || []), { i: r, q: d, v: f.v }]); ev.push({ k: 'r', d, h: Date.now(), r }); testo = `${volte(y)}ª volta` } else { y.rp = b; y.ri = r; testo = `${rivedendo(y).toLowerCase()}, ${uno(y).toLowerCase()} ${b}` }
   }
@@ -879,20 +916,21 @@ function salvaR() {
 }
 function chiudi() { fo = null; foglio(); if (history.state?.b) history.back(); else disegna() }
 function salva() {
-  // campo aperto ma vuoto: salvare terrebbe di nascosto la data di prima
-  if (fo.s === 'completati' && (fo.giorno && dataScelta().length < 5 || fo.altro && dataScelta().length !== 4)) { fo.manca = 1; foglio(); return $(fo.altro ? 'fa' : 'fd').focus() }
+  // «Giorno» senza un giorno: salvare terrebbe di nascosto un'altra data
+  if ((fo.s === 'completati' || fo.s === 'corso' && !unico(fo.x) && !spento()) && modo() === 'g' && dataOra().length < 5) { fo.manca = 1; aggiornaQuando(); return $('fd')?.focus() }
   if (fo.riv) return salvaR()
   const f = fo, prima = copia(T.get(f.x.id)), x = prima ? { ...copia(prima), ...copia({ u: f.x.u, px: f.x.px, nm: f.x.nm, nmx: f.x.nmx }) } : copia(f.x)
   if (prima && !f.x.nm) delete x.nm; if (prima && !f.x.nmx) delete x.nmx
   x.s = f.s; x.p = f.p; x.v = f.v || 0
   if (x.s === 'completati') { x.q = dataScelta(); x.p = totale(x) || f.p; if (prima?.s !== 'completati') annoU = x.q === giorno() ? 'oggi' : x.q } else { x.q = ''; if (x.s === 'iniziare') x.p = 0; if (unico(x)) x.p = 0 }
   if (x.pm != null && x.pm !== x.p) delete x.pm
+  const dc = x.s === 'corso' ? dataCorso() : null, mosso = x.s === 'corso' ? dataMossa() : []; if (!prima && x.s === 'corso' && x.p > 3 && f.qc != null && f.qc.length < 5) annoC = f.qc
   const nuovo = !prima; if (nuovo) { x.uv = usciti(x); delete x.vuole }
   const det = x.s === 'corso' && !unico(x) && x.p ? `, ${uno(x).toLowerCase()} ${x.p}` : ''
   // corretta la data di un titolo gia' finito: si sposta anche quello che nel diario aveva la vecchia
-  const sposta = prima?.s === 'completati' && x.s === 'completati' && prima.q !== x.q ? D.filter(v => v.id === x.id && !v.r && (v.d || '') === (prima.q || '')) : []
+  const sposta = prima?.s === 'completati' && x.s === 'completati' && prima.q !== x.q ? D.filter(v => v.id === x.id && !v.r && !v.n && (v.d || '') === (prima.q || '')) : mosso
   if (x.s !== 'completati') { delete x.rp; delete x.ri } else if (x.rp != null && unita(prima) !== unita(x)) x.rp = 0
-  cambia(prima, x, [...sposta.map(v => ({ ...v, d: x.q })), ...eventi(prima, x)], `${nome(x)}: ${NS[x.s]}${det}`, sposta); via(); chiudi(); proteggi()
+  cambia(prima, x, [...sposta.map(v => ({ ...v, d: mosso.length ? dc : x.q, ...(mosso.length && v.k === 'p' && !v.a && v.b > 3 && v.g ? { n: 1 } : {}) })), ...eventi(prima, x, dc)], `${nome(x)}: ${NS[x.s]}${det}`, sposta); via(); chiudi(); proteggi()
   if (nuovo) { VISTI.delete(x.id); salvaCopertina(x); arricchisci(x).then(n => applica(x.id, n), () => { }).then(() => salvaCopertina(T.get(x.id) || {})) }
   if (f.cop) scrivi({ cop: [[x.id, f.cop]] }).then(() => { dimentica(x.id); disegna() }, nonSalvato)
 }
@@ -974,8 +1012,8 @@ function avantiR(x, n) {
 const AZ = {
   rivisto(d) { apriR(T.get(d.id)) }, volta(d) { apriR(T.get(d.id), 'completati', +d.v) }, piur(d) { avantiR(T.get(d.id), 1) }, menor(d) { avantiR(T.get(d.id), -1) },
   smetti(d) { const x = T.get(d.id), y = copia(x); delete y.rp; delete y.ri; cambia(copia(x), y, [], `${nome(x)}: rewatch interrotto`); via(); disegna() },
-  solofin() { soloFin = !soloFin; disegna(0) }, filtrod(d) { filtroD = d.v; disegna(0) },
-  vai(d) { if (d.v === R.p && !d.id) { $('vi').scrollTo({ top: 0, behavior: 'smooth' }); return } fotoM = null; if (d.v === 'mano') return vai({ p: 'mano', id: d.id, k: filtro === 'fs' ? 'film' : filtro === 'tutto' ? 'fumetti' : filtro, t: d.id ? '' : C.q.trim() }); vai({ p: d.v }); if (d.v === 'piu' && !C.q) $('cerca').focus() },
+  solofin() { soloFin = !soloFin; quantiD = 150; disegna(0) }, filtrod(d) { filtroD = d.v; quantiD = 150; disegna(0) },
+  vai(d) { if (d.v === 'diario') quantiD = 150; if (d.v === R.p && !d.id) { $('vi').scrollTo({ top: 0, behavior: 'smooth' }); return } fotoM = null; if (d.v === 'mano') return vai({ p: 'mano', id: d.id, k: filtro === 'fs' ? 'film' : filtro === 'tutto' ? 'fumetti' : filtro, t: d.id ? '' : C.q.trim() }); vai({ p: d.v }); if (d.v === 'piu' && !C.q) $('cerca').focus() },
   indietro: tornaIndietro, scheda(d) { vai({ p: 'scheda', id: d.id }) }, apri(d) { const x = scheda(d.id); if (x) apri(x) },
   mondo(d) { mondo = d.v; if (!MO[mondo][1].includes(tipo)) tipo = MO[mondo][1][0]; disegna(R.p === 'liste' ? 0 : undefined) },
   lista(d) { st = d.v; lente = false; cercaL = ''; const c = k => [...T.values()].filter(x => gruppo(x) === k && x.s === st).length, [a, b] = MO[mondo][1]; if (![a, b].includes(tipo) || !c(tipo)) tipo = c(a) || !c(b) ? a : b; vai({ p: 'liste' }) },
@@ -1027,10 +1065,11 @@ const AZ = {
   'f-nu'(d) { $('wh').scrollTo({ top: d.v * 50, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) },
   'f-rv'() { statoR(T.get(fo.x.id), 'corso'); foglio(true) },
   'f-sc'() { fo.scrivi = !fo.scrivi; if (!fo.scrivi) fo.p = Math.min(fo.p, maxi(fo.x)); foglio(); if (fo.scrivi) { $('nx').focus(); $('nx').select() } },
-  'f-s'(d) { if (fo.riv) { if (d.v === 'corso' && totaleR(T.get(fo.x.id)) && fo.p >= totaleR(T.get(fo.x.id))) fo.p = T.get(fo.x.id).rp || 0; fo.s = d.v; return foglio() } const t = totale(fo.x), v = fo.ult === 'completati' ? 0 : T.get(fo.x.id)?.p || 0; fo.s = d.v; if (d.v === 'completati') fo.p = t || fo.p || usciti(fo.x); else if (d.v === 'iniziare') fo.p = 0; else if (t && fo.p >= t) fo.p = v; foglio() },
-  'f-q'(d) { fo.q = d.v; fo.giorno = fo.altro = fo.manca = 0; foglio() }, 'f-g'() { fo.giorno = 1; fo.altro = fo.manca = 0; foglio(); $('fd').focus() }, 'f-alt'() { fo.altro = 1; fo.giorno = fo.manca = 0; foglio(); $('fa').focus() },
+  'f-s'(d) { fo.modo = null; fo.manca = 0; if (fo.riv) { if (d.v === 'corso' && totaleR(T.get(fo.x.id)) && fo.p >= totaleR(T.get(fo.x.id))) fo.p = T.get(fo.x.id).rp || 0; fo.s = d.v; return foglio() } const t = totale(fo.x), v = fo.ult === 'completati' ? 0 : T.get(fo.x.id)?.p || 0; fo.s = d.v; if (d.v === 'completati') fo.p = t || fo.p || usciti(fo.x); else if (d.v === 'iniziare') fo.p = 0; else if (t && fo.p >= t) fo.p = v; foglio() },
+  'f-q'(d) { fo.modo = null; metteData(d.v); aggiornaQuando() }, 'f-g'() { fo.modo = 'g'; fo.manca = 0; aggiornaQuando(); const i = $('fd'); i?.focus({ preventScroll: true }); try { i?.showPicker() } catch { } },
+  'f-alt'() { fo.modo = null; const u = fo.s === 'corso' ? annoC : annoU; metteData(dataOra().slice(0, 4) || (/^\d{4}/.test(u) ? u.slice(0, 4) : String(new Date().getFullYear()))); aggiornaQuando() },
   'f-vm'(d) { segnaVoto(fo.v + +d.v) }, 'f-v0'() { segnaVoto(0); $('vs').focus({ preventScroll: true }) },
-  'f-u'(d) { const x = fo.x; if (unita(x) === d.v) return; const p = fo.p; fo.p = x.px || 0; x.px = p; x.u = d.v; if (x.nm) { const m = x.nm; if (x.nmx) x.nm = x.nmx; else delete x.nm; x.nmx = m } if (fo.s === 'completati') fo.p = totale(x) || fo.p; fo.scrivi = maxi(x) > 600; foglio() },
+  'f-u'(d) { const x = fo.x; if (unita(x) === d.v) return; const p = fo.p; fo.p = x.px || 0; x.px = p; x.u = d.v; fo.modo = null; if (x.nm) { const m = x.nm; if (x.nmx) x.nm = x.nmx; else delete x.nm; x.nmx = m } if (fo.s === 'completati') fo.p = totale(x) || fo.p; fo.scrivi = maxi(x) > 600; foglio() },
   'f-sta'(d) { scegliStagione(+d.v); foglio() }, 'f-ris'() { caricaStagioni() }
 }
 function leggiChi() { if ($('nome')) { M.nome = $('nome').value.trim(); M.frase = $('frase').value.trim() } }
@@ -1044,7 +1083,8 @@ $('app').addEventListener('input', ev => {
   if (ev.target.id === 'filtra') { cercaL = ev.target.value; const n = ev.target.selectionStart; disegna(0); const f = $('filtra'); f.focus(); f.setSelectionRange(n, n) }
 })
 addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (chiudiR) chiudiR(); else if (fo) chiudi() } if (ev.key === 'Enter' && ev.target.id === 'cerca') ev.target.blur() })
-$('app').addEventListener('change', ev => { if (ev.target.id === 'annoD') { annoD = ev.target.value; disegna(0) } })
+$('vi').addEventListener('scroll', () => { const v = $('vi'); if (altreD && R?.p === 'diario' && !fo && v.scrollTop + v.clientHeight > v.scrollHeight - 1500) { quantiD += 300; disegna() } }, { passive: true })
+$('app').addEventListener('change', ev => { if (ev.target.id === 'annoD') { annoD = ev.target.value; quantiD = 150; disegna(0) } })
 $('file').addEventListener('change', async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
   let c; try { c = controllaCopia(await f.text()) } catch (er) { return dico('Copia non valida: ' + (er instanceof SyntaxError ? 'il file non si legge.' : er.message + '.')) }

@@ -118,13 +118,13 @@ function annulla() {
   return scrivi({ put: a.prima ? [T.get(a.id)] : [], del: a.prima ? [] : [a.id], ev: a.via, delEv: [...s], meta: true }).catch(nonSalvato)
 }
 // Gli eventi del diario: d = giorno, anno o vuoto se non si sa; g = salto fatto in una volta; r = a quale rewatch appartiene; n = titolo appena aggiunto
-// Un titolo aggiunto gia' avanti non ha una data per gli episodi; fino a tre si pensa che siano di oggi
-function eventi(prima, dopo) {
+// dc = quando e' arrivato a quel numero, scelto nel pannello di In corso. n su un avanzamento = letto o visto prima di aggiungerlo: nel diario e' un punto d'arrivo, non una giornata
+function eventi(prima, dopo, dc) {
   const ev = [], oggi = giorno(), a = prima?.p || 0, b = dopo.p
-  const fin = dopo.s === 'completati', d = fin ? dopo.q : prima || dopo.s === 'corso' && b <= 3 ? oggi : ''
+  const fin = dopo.s === 'completati', corso = dopo.s === 'corso', d = fin ? dopo.q : corso ? dc ?? oggi : prima ? oggi : ''
   const cambioU = prima && unita(prima) !== unita(dopo)
-  if (b !== a && !cambioU) ev.push({ k: 'p', d, h: Date.now(), a, b, u: unico(dopo) ? 'film' : unita(dopo), m: dopo.dur || 0, ...(Math.abs(b - a) > 1 ? { g: 1 } : {}) })
-  if (prima?.s !== dopo.s) ev.push({ k: 's', d: fin ? dopo.q : oggi, h: Date.now(), s: dopo.s, ...(prima ? {} : { n: 1 }) })
+  if (b !== a && !cambioU) ev.push({ k: 'p', d, h: Date.now(), a, b, u: unico(dopo) ? 'film' : unita(dopo), m: dopo.dur || 0, ...(Math.abs(b - a) > 1 ? { g: 1 } : {}), ...(!prima && corso && b > 3 ? { n: 1 } : {}) })
+  if (prima?.s !== dopo.s) ev.push({ k: 's', d: fin ? dopo.q : !prima && corso && b ? d : oggi, h: Date.now(), s: dopo.s, ...(prima ? {} : { n: 1 }) })
   return ev
 }
 // Rewatch: x.riv sono quelli finiti ({ i, q, v }), x.rp e x.ri il numero e il nome di quello in corso. Stato, data e voto della prima volta non cambiano mai
@@ -133,18 +133,21 @@ const rivede = x => x.rp != null && x.s === 'completati'
 const totaleR = x => totale(x) || x.p || 0
 // Le voci del diario: titoli finiti (dalle schede, cosi' seguono le correzioni) ed episodi segnati giorno per giorno
 function vociDiario() {
-  const l = [], gg = new Map(), ult = new Map(), senza = new Map(), pre = new Map()
-  for (const v of D) { const x = T.get(v.id); if (!x) continue; ult.set(v.id + '|' + v.d, v.i); const z = pre.get(v.id); if (v.k === 's' && v.n && v.s === 'corso' && z?.k === 'p' && !z.d && !z.r) senza.set(v.i, z.b); pre.set(v.id, v) }
+  const l = [], tratti = [], ora = new Map(), ult = new Map()
   for (const v of D) {
-    const x = T.get(v.id); if (!x || unico(x) || (v.d || '').length < 10) continue
-    const k = [v.d, v.id, v.r || ''].join('|'), g = gg.get(k)
-    if (v.k === 'p') { if (g && g.u === v.u) { g.b = v.b; g.i = v.i } else gg.set(k, { d: v.d, x, a: v.a, b: v.b, u: v.u, r: v.r, i: v.i }) }
-    else if (v.k === 's' && v.s === 'drop' && !v.n) l.push({ d: v.d, x, drop: 1, b: x.p, u: unita(x), i: v.i })
-    else if (v.k === 's' && senza.get(v.i)) l.push({ d: v.d, x, a: 0, b: senza.get(v.i), u: unita(x), gia: 1, i: v.i })
+    const x = T.get(v.id); if (!x) continue; ult.set(v.id + '|' + v.d, v.i)
+    if (v.k === 's' && v.s === 'drop' && !v.n && v.d) l.push({ d: v.d, x, drop: 1, b: x.p, u: unita(x), i: v.i })
+    if (v.k !== 'p' || unico(x)) continue
+    const k = v.id + '|' + (v.r || ''), t = ora.get(k)
+    if (v.b < v.a) { if (t && t.u === v.u && v.b >= t.a) t.b = v.b; continue }        // un passo indietro corregge l'ultimo tratto
+    if (t && t.d === v.d && t.u === v.u && t.b === v.a && !t.n0 && !v.n) { t.b = v.b; t.i = v.i } else { const z = { d: v.d, x, a: v.a, b: v.b, u: v.u, r: v.r, n0: v.n, i: v.i }; tratti.push(z); ora.set(k, z) }
   }
-  const fin = (x, d, v, r, n) => { if (!d) return; const k = [d, x.id, r || ''].join('|'), g = gg.get(k); gg.delete(k); l.push({ d, x, fin: 1, v, r, n, i: ult.get(x.id + '|' + d) || 0, ...(g && g.b > g.a && !(g.a === 0 && g.b >= totaleR(x)) ? { a: g.a, b: g.b, u: g.u } : {}) }) }
+  const fin = (x, d, v, r, n) => {
+    if (!d) return; const g = tratti.findLast(t => t.x === x && t.d === d && (t.r || 0) === r && !t.n0 && !t.via), z = { d, x, fin: 1, v, r, n, i: ult.get(x.id + '|' + d) || 0 }
+    if (g) { g.via = 1; if (g.b > g.a && !(g.a === 0 && g.b >= totaleR(x))) { z.a = g.a; z.b = g.b; z.u = g.u } } l.push(z)
+  }
   for (const x of T.values()) { if (x.s === 'completati') fin(x, x.q, x.v, 0, 1); (x.riv || []).forEach((z, n) => fin(x, z.q, z.v, z.i, n + 2)) }
-  for (const g of gg.values()) if (g.b > g.a) { const n = g.r ? (g.x.riv || []).findIndex(z => z.i === g.r) : -1; l.push({ ...g, n: !g.r ? 1 : n >= 0 ? n + 2 : g.x.ri === g.r ? volte(g.x) + 1 : 0 }) }
+  for (const g of tratti) if (!g.via && g.d && g.b > g.a) { const n = g.r ? (g.x.riv || []).findIndex(z => z.i === g.r) : -1; l.push({ ...g, n: !g.r ? 1 : n >= 0 ? n + 2 : g.x.ri === g.r ? volte(g.x) + 1 : 0 }) }
   return l.sort((a, b) => b.d.localeCompare(a.d) || b.i - a.i)
 }
 

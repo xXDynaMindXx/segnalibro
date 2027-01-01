@@ -1,5 +1,5 @@
 const { prova, vale, esci } = require('./base.cjs'); (async () => {
-await Promise.all([prova('anime', async ({ voto, p, A, id, nav, toast, stato, cerca, salva, db }) => {
+await Promise.all([prova('anime', async ({ anno, voto, p, A, id, nav, toast, stato, cerca, salva, db }) => {
   await cerca('vinland', 'am37521'); vale('un titolo nuovo parte da iniziare', await stato(), 'Da iniziare')
   await p.evaluate(() => { document.getElementById('wh').scrollTop = 250 }); await p.waitForTimeout(400); vale('episodio 5 porta In corso', await stato(), 'In corso')
   await salva(); vale('conferma', await toast(), 'Vinland Saga: In corso, episodio 5')
@@ -7,7 +7,7 @@ await Promise.all([prova('anime', async ({ voto, p, A, id, nav, toast, stato, ce
   await nav('home'); vale('compare in Continua', await p.locator('#vi .ri strong').allTextContents(), ['Vinland Saga'])
   await id('piu1', 'am37521').click(); await id('piu1', 'am37521').click(); vale('+1 due volte', await toast(), 'Vinland Saga: episodio 7'); await A('annulla').click(); vale('annulla un +1', (await db('titoli'))[0].p, 6)
   await id('apri', 'am37521').click(); await p.evaluate(() => { document.getElementById('wh').scrollTop = 24 * 50 }); await p.waitForTimeout(450); vale('ultimo episodio porta Completati', await stato(), 'Completati')
-  await A('f-q', '2024').click(); await voto(9.5); await salva()
+  await anno('2024'); await voto(9.5); await salva()
   let x = (await db('titoli'))[0]; vale('completato con anno e voto', [x.s, x.p, x.q, x.v], ['completati', 24, '2024', 9.5])
   await cerca('frieren', 'am52991'); await A('f-s', 'completati').click(); vale('ricorda l\'ultimo anno scelto', await p.textContent('.ov [data-a="f-q"][aria-pressed=true]'), '2024'); await A('f-q', '').click(); await salva()
   const d = await db('diario'); vale('i titoli vecchi non finiscono nel 2027', d.filter(e => e.id === 'am52991').map(e => e.d), ['', ''])
@@ -29,10 +29,10 @@ prova('manga', async ({ p, A, id, nav, toast, cerca, salva, db, stato }) => {
   await cerca('vinland saga', 'm3248'); await A('f-u', 'vol').click(); await A('f-s', 'completati').click(); await salva(); let x = (await db('titoli')).find(t => t.id === 'm3248'); vale('manga a volumi', [x.u, x.p, x.nt], ['vol', 29, { cap: 224, vol: 29 }])
   await nav('home'); await id('scheda', 'm1692').click(); await A('inpari').click(); vale('in pari a mano', /in pari/.test(await p.textContent('.sc')), true); await nav('home'); vale('in pari sparisce da Continua', await p.locator('#vi .ri').count(), 0)
 }),
-prova('serie', async ({ p, A, id, nav, toast, cerca, salva, db, stato, chiave, o }) => {
+prova('serie', async ({ anno, p, A, id, nav, toast, cerca, salva, db, stato, chiave, o }) => {
   await nav('piu'); await p.fill('#cerca', 'dark'); await p.waitForFunction(() => /serve la chiave/.test(document.getElementById('ris').textContent)); vale('senza chiave lo dice', true, true)
   await chiave(); await cerca('dark', 't100'); await A('f-sta', '1').waitFor(); vale('stagioni', await p.locator('.ov [data-a="f-sta"]').allTextContents(), ['1', '2', '3', 'Tutta la serie'])
-  await A('f-sta', '2').click(); await A('f-s', 'completati').click(); await A('f-q', '2023').click(); await salva(); let x = (await db('titoli'))[0]; vale('stagione 2 a sé', [x.id, x.st, x.n, x.p, x.y, x.q], ['t100:2', 2, 8, 8, 2019, '2023'])
+  await A('f-sta', '2').click(); await A('f-s', 'completati').click(); await anno('2023'); await salva(); let x = (await db('titoli'))[0]; vale('stagione 2 a sé', [x.id, x.st, x.n, x.p, x.y, x.q], ['t100:2', 2, 8, 8, 2019, '2023'])
   await cerca('dark', 't100'); await A('f-sta', '1').waitFor(); vale('propone la prima che manca', await p.textContent('.ov [data-a="f-sta"][aria-pressed=true]'), '1'); await salva()
   await cerca('dark', 'f900'); vale('film senza In corso', await p.locator('.ov .sg button').allTextContents(), ['Da iniziare', 'Completati', 'Drop']); await A('f-s', 'completati').click(); await A('f-q', '').click(); await salva()
   o.scaduto = 1; await cerca('viva', 't200'); await A('f-sta', '2').waitFor(); await A('f-sta', '2').click(); await A('f-sc').click(); await p.fill('#nx', '2'); await salva(); x = (await db('titoli')).find(t => t.id === 't200:2'); vale('serie ancora in onda: totale non certo', [x.n, x.ep.length], [0, 4]); vale('accesso scaduto rifatto da solo', o.login, 2)
