@@ -8,7 +8,7 @@ Qui c'è solo l'app vuota. Liste, voti, note e chiavi restano sul telefono di ch
 ## Com'è fatta
 
 - `src/` il codice: `dati.js` (salvataggio, copia), `fonti.js` (ricerche), `app.js` (schermate), `stile.css`, `sw.js` (uso senza rete)
-- `index.html`, `sw.js` e `versione.json` si generano: `node strumenti/costruisci.mjs 1.0.1`. Il numero va aumentato a ogni modifica, altrimenti i telefoni non avvisano dell'aggiornamento.
+- `index.html`, `sw.js` e `versione.json` si generano: `node strumenti/costruisci.mjs 1.2.1`. Il numero va aumentato a ogni modifica, altrimenti i telefoni non avvisano dell'aggiornamento.
 - `elenco.json` è l'elenco degli anime ridotto. Lo rinnova ogni lunedì `.github/workflows/elenco.yml`.
 - `prove/`: `PW=/percorso/di/playwright node prove/uso.cjs` e `node prove/solide.cjs`
 

@@ -40,9 +40,10 @@ globalThis.fetch = async (u, x) => {
   if (u.pathname === '/api/v2/issues/') return J({ count: 2, results: [{ id: 1, cover_url: null }, { id: 2, cover_url: `https://files1.comics.org/img/${P.get('series')}.jpg?verify=1-a%2Fb%3D` }] })
   return J({}, 404)
 }
-const conPonte = p => { const h = fs.readFileSync(path.join(SITO, 'index.html'), 'utf8').replace(/const PONTE = '[^']*'/, `const PONTE = '${p}'`), c = h.match(/<script>([\s\S]*)<\/script>/)[1]; return h.replace(/'sha256-[^']+'/, () => `'sha256-${require('crypto').createHash('sha256').update(c).digest('base64')}'`) }
+// interno: una funzione di prova messa dentro l'app, per chiamarne direttamente le parti
+const conPonte = (p, interno) => { const h = fs.readFileSync(path.join(SITO, 'index.html'), 'utf8').replace(/const PONTE = '[^']*'/, `const PONTE = '${p}'`).replace(/\}\s*<\/script>/, f => (interno ? `\n;self.interno = ${interno}\n` : '') + f), c = h.match(/<script>([\s\S]*)<\/script>/)[1]; return h.replace(/'sha256-[^']+'/, () => `'sha256-${require('crypto').createHash('sha256').update(c).digest('base64')}'`) }
 async function apri(o = {}) {
-  const s = o.s || await server(); if (!o.s) s.cambia = { '/': conPonte(o.ponte || '') }
+  const s = o.s || await server(); if (!o.s) s.cambia = { '/': conPonte(o.ponte || '', o.interno) }
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' })
   const c = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, acceptDownloads: true, serviceWorkers: o.sw ? 'allow' : 'block', locale: 'it-IT' })
   const err = [], rete = { n: [] }; o.rete = rete

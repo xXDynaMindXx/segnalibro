@@ -84,10 +84,10 @@ const quando = d => { const n = giorniDa(d); return n === 0 ? 'oggi' : n === 1 ?
 // ---------- cambi: memoria subito, disco dopo, e sempre annullabili
 let avviso = null
 const copia = x => x && JSON.parse(JSON.stringify(x))
-function cambia(prima, dopo, ev, testo) {
+function cambia(prima, dopo, ev, testo, tolti = []) {
   const id = (dopo || prima).id, ora = Date.now()
   ev = (ev || []).map(e => ({ ...e, i: nuovoI(), id }))
-  const via = dopo ? [] : D.filter(e => e.id === id)
+  const via = dopo ? tolti : D.filter(e => e.id === id)
   if (dopo) { dopo.mod = ora; if (!dopo.agg0) dopo.agg0 = ora; T.set(id, dopo) } else T.delete(id)
   D = D.filter(e => !via.includes(e)).concat(ev)
   M.dopoCopia = (M.dopoCopia || 0) + 1
@@ -99,20 +99,41 @@ function annulla() {
   const ora = T.get(a.id)
   if (a.prima) {
     // tiene quello che nel frattempo e' arrivato dalla fonte
-    const q = ora ? { ...ora, s: a.prima.s, p: a.prima.p, v: a.prima.v, q: a.prima.q, u: a.prima.u, px: a.prima.px, pm: a.prima.pm, nm: a.prima.nm, nmx: a.prima.nmx, mod: a.prima.mod } : a.prima
+    const q = ora ? { ...ora, s: a.prima.s, p: a.prima.p, v: a.prima.v, q: a.prima.q, u: a.prima.u, px: a.prima.px, pm: a.prima.pm, nm: a.prima.nm, nmx: a.prima.nmx, mod: a.prima.mod, riv: a.prima.riv, rp: a.prima.rp, ri: a.prima.ri } : a.prima
     T.set(a.id, q)
   } else T.delete(a.id)
   const s = new Set(a.ev.map(e => e.i)); D = D.filter(e => !s.has(e.i)).concat(a.via).sort((p, q) => p.i - q.i)
   return scrivi({ put: a.prima ? [T.get(a.id)] : [], del: a.prima ? [] : [a.id], ev: a.via, delEv: [...s], meta: true }).catch(nonSalvato)
 }
-// Gli eventi del diario: d = giorno, anno o vuoto se non si sa; g = salto fatto in una volta
+// Gli eventi del diario: d = giorno, anno o vuoto se non si sa; g = salto fatto in una volta; r = a quale rewatch appartiene; n = titolo appena aggiunto
+// Un titolo aggiunto gia' avanti non ha una data per gli episodi; fino a tre si pensa che siano di oggi
 function eventi(prima, dopo) {
   const ev = [], oggi = giorno(), a = prima?.p || 0, b = dopo.p
-  const fin = dopo.s === 'completati', d = fin ? dopo.q : prima ? oggi : ''
+  const fin = dopo.s === 'completati', d = fin ? dopo.q : prima || dopo.s === 'corso' && b <= 3 ? oggi : ''
   const cambioU = prima && unita(prima) !== unita(dopo)
   if (b !== a && !cambioU) ev.push({ k: 'p', d, h: Date.now(), a, b, u: unico(dopo) ? 'film' : unita(dopo), m: dopo.dur || 0, ...(Math.abs(b - a) > 1 ? { g: 1 } : {}) })
-  if (prima?.s !== dopo.s) ev.push({ k: 's', d: fin ? dopo.q : oggi, h: Date.now(), s: dopo.s })
+  if (prima?.s !== dopo.s) ev.push({ k: 's', d: fin ? dopo.q : oggi, h: Date.now(), s: dopo.s, ...(prima ? {} : { n: 1 }) })
   return ev
+}
+// Rewatch: x.riv sono quelli finiti ({ i, q, v }), x.rp e x.ri il numero e il nome di quello in corso. Stato, data e voto della prima volta non cambiano mai
+const volte = x => 1 + (x.riv?.length || 0)
+const rivede = x => x.rp != null && x.s === 'completati'
+const totaleR = x => totale(x) || x.p || 0
+// Le voci del diario: titoli finiti (dalle schede, cosi' seguono le correzioni) ed episodi segnati giorno per giorno
+function vociDiario() {
+  const l = [], gg = new Map(), ult = new Map(), senza = new Map(), pre = new Map()
+  for (const v of D) { const x = T.get(v.id); if (!x) continue; ult.set(v.id + '|' + v.d, v.i); const z = pre.get(v.id); if (v.k === 's' && v.n && v.s === 'corso' && z?.k === 'p' && !z.d && !z.r) senza.set(v.i, z.b); pre.set(v.id, v) }
+  for (const v of D) {
+    const x = T.get(v.id); if (!x || unico(x) || (v.d || '').length < 10) continue
+    const k = [v.d, v.id, v.r || ''].join('|'), g = gg.get(k)
+    if (v.k === 'p') { if (g && g.u === v.u) { g.b = v.b; g.i = v.i } else gg.set(k, { d: v.d, x, a: v.a, b: v.b, u: v.u, r: v.r, i: v.i }) }
+    else if (v.k === 's' && v.s === 'drop' && !v.n) l.push({ d: v.d, x, drop: 1, b: x.p, u: unita(x), i: v.i })
+    else if (v.k === 's' && senza.get(v.i)) l.push({ d: v.d, x, a: 0, b: senza.get(v.i), u: unita(x), gia: 1, i: v.i })
+  }
+  const fin = (x, d, v, r, n) => { if (!d) return; const k = [d, x.id, r || ''].join('|'), g = gg.get(k); gg.delete(k); l.push({ d, x, fin: 1, v, r, n, i: ult.get(x.id + '|' + d) || 0, ...(g && g.b > g.a && !(g.a === 0 && g.b >= totaleR(x)) ? { a: g.a, b: g.b, u: g.u } : {}) }) }
+  for (const x of T.values()) { if (x.s === 'completati') fin(x, x.q, x.v, 0, 1); (x.riv || []).forEach((z, n) => fin(x, z.q, z.v, z.i, n + 2)) }
+  for (const g of gg.values()) if (g.b > g.a) { const n = g.r ? (g.x.riv || []).findIndex(z => z.i === g.r) : -1; l.push({ ...g, n: !g.r ? 1 : n >= 0 ? n + 2 : g.x.ri === g.r ? volte(g.x) + 1 : 0 }) }
+  return l.sort((a, b) => b.d.localeCompare(a.d) || b.i - a.i)
 }
 
 // ---------- copia e ripristino
@@ -133,11 +154,11 @@ function controllaCopia(testo) {
   if (c.versione > 1) throw new Error('viene da una versione più nuova: aggiorna prima l\'app')
   const ids = new Set()
   for (const x of c.titoli) {
-    if (!x || typeof x.id !== 'string' || ids.has(x.id) || typeof x.t !== 'string' || !(x.k in NK) || !(x.s in NS) || !num(x.p, 0, 1e5) || !DATA.test(x.q || '') || (x.v && !num(x.v, 1, 10)) || (x.ep && !(Array.isArray(x.ep) && x.ep.every(d => typeof d === 'string' && DATA.test(d)))) || ['n', 'nm', 'us', 'y', 'dur', 'st'].some(k => x[k] != null && !num(x[k], 0, 1e5)) || ['o', 'c', 'trama', 'nota'].some(k => x[k] != null && typeof x[k] !== 'string') || (x.gen && !(Array.isArray(x.gen) && x.gen.every(g => typeof g === 'string')))) throw new Error('contiene una scheda danneggiata')
+    if (!x || typeof x.id !== 'string' || ids.has(x.id) || typeof x.t !== 'string' || !(x.k in NK) || !(x.s in NS) || !num(x.p, 0, 1e5) || !DATA.test(x.q || '') || (x.v && !num(x.v, 1, 10)) || (x.ep && !(Array.isArray(x.ep) && x.ep.every(d => typeof d === 'string' && DATA.test(d)))) || ['n', 'nm', 'us', 'y', 'dur', 'st'].some(k => x[k] != null && !num(x[k], 0, 1e5)) || ['o', 'c', 'trama', 'nota'].some(k => x[k] != null && typeof x[k] !== 'string') || (x.gen && !(Array.isArray(x.gen) && x.gen.every(g => typeof g === 'string'))) || (x.riv && !(Array.isArray(x.riv) && x.riv.every(z => z && num(z.i, 1, 1e18) && DATA.test(z.q || '') && (!z.v || num(z.v, 1, 10))))) || (x.rp != null && !(num(x.rp, 0, 1e5) && num(x.ri, 1, 1e18)))) throw new Error('contiene una scheda danneggiata')
     ids.add(x.id)
   }
   const ii = new Set()
-  for (const e of c.diario) { if (!e || !num(e.i, 1, 1e18) || ii.has(e.i) || typeof e.id !== 'string' || !DATA.test(e.d || '')) throw new Error('contiene un diario danneggiato'); ii.add(e.i) }
+  for (const e of c.diario) { if (!e || !num(e.i, 1, 1e18) || ii.has(e.i) || typeof e.id !== 'string' || !DATA.test(e.d || '') || (e.k === 'p' && !(num(e.a, 0, 1e5) && num(e.b, 0, 1e5)))) throw new Error('contiene un diario danneggiato'); ii.add(e.i) }
   const m = c.meta && typeof c.meta === 'object' ? c.meta : {}
   c.meta = { nome: String(m.nome || '').slice(0, 40), frase: String(m.frase || '').slice(0, 120), ritratto: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.ritratto) ? m.ritratto : '', sfondo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.sfondo) ? m.sfondo : '', novita: Array.isArray(m.novita) ? m.novita.filter(n => n && typeof n.id === 'string' && typeof n.t === 'string' && /^\d{4}-\d\d-\d\d$/.test(n.d)) : [] }
   c.cop = Object.entries(c.foto || {}).filter(([id]) => ids.has(id)).map(([id, u]) => [id, daTesto(u)])
