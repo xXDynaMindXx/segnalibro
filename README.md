@@ -31,5 +31,6 @@ Si usa la versione 2 del servizio ([descrizione](https://www.comics.org/api/v2/s
 ## Fonti e licenze
 
 - `elenco.json` deriva da [anime-offline-database](https://github.com/cedya77/anime-offline-database) e [Fribb/anime-lists](https://github.com/Fribb/anime-lists) ed è sotto [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-- Film, serie TV e trame: [TheTVDB](https://thetvdb.com). Manga: [MangaBaka](https://mangabaka.org). Fumetti: [Grand Comics Database](https://www.comics.org), CC BY-SA 4.0.
+- Film, serie TV e trame: [TheTVDB](https://thetvdb.com). Manga: [MangaBaka](https://mangabaka.org), CC BY-NC-SA 4.0. Fumetti: [Grand Comics Database](https://www.comics.org), CC BY-SA 4.0.
+- Le copertine restano dei rispettivi editori e autori: qui non ce n'è nessuna. Uso personale e senza guadagno.
 - Caratteri [Barlow](https://github.com/jpt/barlow), SIL Open Font License 1.1.
