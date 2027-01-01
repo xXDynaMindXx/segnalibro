@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dQOQY9t+TNVtjFsbJy3V+bup5jfu6Fa6ne8Y+HpxR78='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r0GQ1Yfa6DkJZEmTH6N5xXmsRPWlLEUcnf2nUDRBPso='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#16181d">
@@ -101,9 +101,10 @@ label{display:block;margin:0 0 14px;color:var(--m);font-weight:500;font-size:15p
 .zo{margin:14px 0 0}.zo input{appearance:auto;-webkit-appearance:auto;accent-color:var(--a);background:none;border:0;padding:0;margin:0;min-height:44px}
 .cr{font-size:15px;color:var(--m)}.cr li{margin:8px 0}.cr ul{padding-left:20px;margin:0}
 @media(prefers-reduced-motion:reduce){.bs{animation:none}}
+.at{color:var(--m);opacity:0;animation:at .2s 1.2s forwards}@keyframes at{to{opacity:1}}
 </style>
 </head>
-<body><div id="app"><main id="vi" tabindex="-1"></main><nav id="nav" aria-label="Menu"></nav></div>
+<body><div id="app"><main id="vi" tabindex="-1"><p class="at">Apro le tue liste...</p></main><nav id="nav" aria-label="Menu"></nav></div>
 <input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="immagine" accept="image/*" hidden>
 <noscript>Segnalibro ha bisogno di JavaScript.</noscript>
 <script>'use strict';{
@@ -547,7 +548,7 @@ const virg = n => String(n).replace('.', ',')
 const IC = { home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z', ind: 'M20 12H5M11 5l-7 7 7 7', len: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21', piu: 'M12 4v16M4 12h16', nov: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', io: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-5 4-7 8-7s8 2 8 7', cuore: 'M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.700-9 11.700z', riv: 'M20 11a8 8 0 0 0-14.300-4L3.500 9.500M3.500 4v5.500H9M4 13a8 8 0 0 0 14.300 4l2.200-2.500M20.500 20v-5.500H15', stat: 'M5 20v-7M12 20V5M19 20v-11', dia: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 3v18M12.500 8h3.500M12.500 12h3.500', imp: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5' }
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`
 const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5-7 5z"/></svg>'
-const VERSIONE = '1.2.2'
+const VERSIONE = '1.2.3'
 
 let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false, annoD = '', filtroD = 'tutto', soloFin = false
 const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
@@ -686,11 +687,14 @@ const SCH = {
 }
 let fotoM = null, pronta = null
 const TAB = { diario: 'io', home: 'home', nov: 'home', piu: 'piu', mano: 'piu', io: 'io', liste: 'io', imp: 'io', chi: 'io', stat: 'io' }
+// mai una pagina nera: se una schermata non si riesce a disegnare si dice che cosa e' successo, e la copia resta possibile
+const guasto = er => { console.warn(er); return `<h1>Qualcosa non va</h1><p class="m" style="margin:12px 0">Le tue liste sono ancora sul telefono. Non cancellare i dati e non togliere l'app. Salva una copia, poi manda una foto di questa pagina.</p><p class="m" style="overflow-wrap:anywhere">${e(VERSIONE)}, ${e(R?.p || 'avvio')}: ${e(String(er?.stack || er).slice(0, 300))}</p><div class="bu2"><button class="bu" data-a="aggiorna">Riprova</button><button class="bu" data-a="copia">Salva copia</button></div>` }
 function disegna(y) {
   const v = $('vi'), sc = y ?? v.scrollTop, f = document.activeElement, ff = f?.dataset?.a ? [f.dataset.a, f.dataset.id, f.dataset.v] : null
   $('app').className = 'm-' + mondo
   $('nav').innerHTML = [['home', 'Home'], ['piu', 'Aggiungi'], ['io', 'Profilo']].map(([k, n]) => `<button data-a="vai" data-v="${k}"${k === 'piu' ? ' class="piu0" aria-label="Aggiungi"' : ''}${TAB[R.p] === k ? ' aria-current="page"' : ''}>${ico(k)}${k === 'piu' ? '' : n}</button>`).join('')
-  const h = (SCH[R.p] || SCH.home)(); v.innerHTML = h; v.classList.toggle('lh', h.includes('te0')); v.scrollTop = sc; guarda(v); toast()
+  let h; try { h = (SCH[R.p] || SCH.home)() } catch (er) { h = guasto(er) }
+  v.innerHTML = h; v.classList.toggle('lh', h.includes('te0')); v.scrollTop = sc; guarda(v); toast()
   if (ff && !document.contains(f)) [...document.querySelectorAll(`[data-a="${ff[0]}"]`)].find(b => b.dataset.id === ff[1] && b.dataset.v === ff[2])?.focus({ preventScroll: true })
   if (R.p === 'scheda') dopoScheda()
 }
@@ -1076,8 +1080,9 @@ self.visualViewport?.addEventListener('resize', () => { const v = visualViewport
 addEventListener('online', () => { aggiornaFonti(); if (C.q && R.p === 'piu') cerca(true) })
 
 ;(async () => {
-  try { db = await apriDb(); await leggiTutto() } catch (er) { console.error(er); $('vi').innerHTML = '<h1>Non riesco ad aprire i dati</h1><p class="m" style="margin-top:12px">La memoria del browser non è disponibile. Se stai navigando in privato, apri l\'app dall\'icona sulla Home.</p>'; return }
-  ultimoI = D.reduce((m, v) => Math.max(m, v.i), 0); controllaDate()
+  const tardi = setTimeout(() => { $('vi').innerHTML = `<h1>La memoria non risponde</h1><p class="m" style="margin:12px 0">Chiudi l'app dalle app recenti e riaprila. Le tue liste sono ancora sul telefono: non cancellare i dati e non togliere l'app. Versione ${e(VERSIONE)}.</p><button class="bu" data-a="aggiorna">Riprova</button>` }, 5000)
+  try { db = await Promise.race([apriDb(), new Promise(k => setTimeout(k, 2000)).then(apriDb)]); await leggiTutto() } catch (er) { clearTimeout(tardi); console.error(er); $('vi').innerHTML = '<h1>Non riesco ad aprire i dati</h1><p class="m" style="margin-top:12px">La memoria del browser non è disponibile. Se stai navigando in privato, apri l\'app dall\'icona sulla Home.</p>'; return }
+  clearTimeout(tardi); ultimoI = D.reduce((m, v) => Math.max(m, v.i), 0); try { controllaDate() } catch (er) { console.warn(er) }
   history.replaceState({ p: 'home', radice: 1 }, ''); R = history.state; disegna(0)
   if (T.size) proteggi()
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(er => console.warn('uso senza rete non disponibile', er))
