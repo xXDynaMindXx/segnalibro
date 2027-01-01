@@ -1,0 +1,33 @@
+# Ogni lunedì scarica l'elenco degli anime, lo riduce e, se è cambiato, lo pubblica.
+name: Aggiorna elenco anime
+on:
+  schedule: [{ cron: '23 5 * * 1' }]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: elenco
+jobs:
+  elenco:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica
+        run: |
+          mkdir -p /tmp/e && cd /tmp/e
+          S='curl -sSfL --retry 3 --max-time 300'
+          $S -o a.zst https://github.com/cedya77/anime-offline-database/releases/download/latest/anime-offline-database-minified.json.zst
+          $S -o f.json https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-full.json
+          zstd -dq a.zst -o a.json
+      - name: Riduci
+        run: node strumenti/elenco.mjs /tmp/e/a.json /tmp/e/f.json .
+      - name: Pubblica se cambia la data
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          if git diff --quiet versione.json; then echo 'Nessun elenco nuovo'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qam "Elenco anime del $(node -p "JSON.parse(require('fs').readFileSync('versione.json')).elenco")"
+          git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QfSMm62wyfSK2abU7XezVTw0JKxvdq22Pzi1KpFpjvU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#16181d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Segnalibro">
+<title>Segnalibro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icona-192.png">
+<link rel="apple-touch-icon" href="icona-180.png">
+<style>@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(font/barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(font/barlow-500.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(font/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(font/barlowsemicondensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(font/barlowsemicondensed-700.woff2) format("woff2")}
+:root{color-scheme:dark;--f:#16181d;--s:#1f232a;--t:#f1f2f5;--m:#a9b0bb;--a:#d6345a;--on:#fff;--l:#2f353f;--b1:#c8405f;--b2:#5e1730;--b3:#ffd9a0;--tit:"Barlow Semi Condensed",Barlow,system-ui,sans-serif}
+.m-fs{--a:#2f6fe0;--b1:#2c62c4;--b2:#142c63;--b3:#dbe9ff}
+.k-anime,.k-manga{--a:#d6345a}.k-film,.k-serie,.k-fumetti{--a:#2f6fe0}
+*{box-sizing:border-box;min-width:0;scrollbar-width:none;-webkit-tap-highlight-color:transparent}
+::-webkit-scrollbar{display:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--f);overscroll-behavior:none}
+body{color:var(--t);font:16px/1.35 Barlow,system-ui,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+h1,h2,h3{font-family:var(--tit);line-height:1.1;margin:0;font-weight:700}h1{font-size:27px}h2{font-size:20px;margin:24px 0 10px}h2 span{color:var(--m);font-weight:600}
+p{margin:0 0 12px}button{font:600 16px Barlow,system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}#vi:focus{outline:0}
+button,.co,nav{user-select:none;-webkit-user-select:none}button:active{opacity:.72}button:disabled{opacity:.45}
+input,textarea,select{font:16px/1.35 Barlow,system-ui,sans-serif;color:var(--t);background:var(--s);border:1px solid var(--l);border-radius:12px;width:100%;min-height:48px;padding:0 14px;appearance:none;-webkit-appearance:none}
+textarea{padding:12px 14px;min-height:92px;resize:none}input[type=search]{border-radius:24px;padding:0 18px}input::placeholder,textarea::placeholder{color:var(--m);opacity:1}
+a{color:#8db4ff}
+#app{height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;max-width:620px;margin:auto;position:relative;overflow:hidden}
+#vi{overflow-y:auto;overflow-x:hidden;padding:calc(18px + env(safe-area-inset-top)) 15px 96px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#vi.lh{padding-top:0}
+nav{background:var(--s);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;line-height:1.1;color:var(--m)}nav button[aria-current]{color:var(--a)}.m-fs nav button[aria-current]{color:#6a9bf4}.m-am nav button[aria-current]{color:#f0557a}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+nav .piu0 .ic{background:var(--a);color:var(--on);border-radius:50%;width:40px;height:40px;padding:10px}
+.m{color:var(--m)}.pa{color:var(--t);font-weight:600}.centro{text-align:center}
+.pis{display:flex;gap:8px;overflow-x:auto;margin:0 -15px;padding:0 15px}.pis.wr{flex-wrap:wrap;margin:0;padding:0}.pi{flex:none;min-height:44px;padding:0 15px;border-radius:22px;background:var(--s)}.pi[aria-pressed=true]{background:var(--a);color:var(--on)}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 10px;align-items:start}
+.ti{text-align:left;display:block;width:100%;font-weight:500;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.ti small{display:block;color:var(--m);font-size:14px;margin-top:2px}
+.co{display:block;aspect-ratio:180/256;border-radius:9px;background:var(--s);overflow:hidden;position:relative;margin-bottom:7px}.co img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0}
+.co b{position:absolute;inset:9px 8px auto;font:700 16px/1.08 var(--tit);color:#fff;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.co.v{background:linear-gradient(160deg,var(--b1),var(--b2))}
+.ca{display:grid;gap:12px}
+.ri{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--s);border-radius:12px;padding:10px;content-visibility:auto;contain-intrinsic-size:auto 108px}.ri .co{margin:0;border-radius:6px;background:var(--l)}.ri .co b{font-size:11px;inset:5px 4px auto}.ri .co.v{background:linear-gradient(160deg,var(--b1),var(--b2))}
+.ri .tx{text-align:left;font-weight:400;min-height:76px;display:flex;flex-direction:column;justify-content:center}.ri strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;overflow-wrap:anywhere}.ri small{color:var(--m);font-size:14px;display:block}
+.ba{height:5px;border-radius:3px;background:var(--l);margin-top:8px;overflow:hidden;display:block;width:100%}.ba i{display:block;height:100%;background:var(--a)}
+.rx{display:grid;justify-items:center;align-content:space-between;align-self:stretch;gap:2px}.sb{width:48px;height:44px;display:grid;place-items:center}.sb svg{width:22px;height:24px;fill:var(--a)}.piu{min-width:52px;min-height:44px;border-radius:24px;background:var(--a);color:var(--on);font-size:18px}.vo{font:700 25px/1 var(--tit);padding:0 0 6px}
+.fi{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;margin:0 -15px;padding:0 15px 8px}.fi .ti{flex:0 0 104px}
+.bn{margin:calc(-18px - env(safe-area-inset-top)) -15px 0;height:calc(128px + env(safe-area-inset-top));position:relative;overflow:hidden;background:var(--b1)}.bn svg.bg,.bn img{width:100%;height:100%;display:block;object-fit:cover}
+.bn .tn{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));background:#16181d}
+.te{display:flex;gap:14px;align-items:flex-end;margin:-38px 0 18px;position:relative;text-align:left;width:100%}.te p{margin:0;color:var(--m);font-weight:400}.te h1{margin:0 0 2px}.te div{padding-bottom:2px;padding-top:44px}
+.av{flex:none;width:92px;height:92px;border-radius:50%;background:var(--b2);color:#fff;border:4px solid var(--f);display:grid;place-items:center;font:700 42px var(--tit);overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
+.tn{position:relative;width:46px;height:46px;border-radius:50%;background:var(--s);display:grid;place-items:center;flex:none}.tn i{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:#d6345a;color:#fff;font:600 13px/20px Barlow,sans-serif;text-align:center}
+.mo{display:grid;grid-template-columns:1fr 1.25fr;gap:4px;background:var(--s);border-radius:24px;padding:4px;margin:0 0 16px}.mo button{min-height:44px;padding:0 4px;border-radius:20px;color:var(--m);line-height:1.1;font-size:14.5px}.mo button[aria-pressed=true]{background:var(--a);color:var(--on)}
+.nu3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--s);border-radius:18px;overflow:hidden}.nu3 button{min-height:92px;padding:8px 2px;color:var(--m);font-weight:500}.nu3 b{display:block;font:700 38px/1.1 var(--tit);color:var(--t)}
+.bu{width:100%;min-height:52px;background:var(--s);border-radius:14px;padding:6px 14px;margin-top:12px}.bu.a{background:var(--a);color:var(--on);border-radius:26px;font-size:18px}.bu2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.h4n{display:flex;justify-content:space-between}.h4n span{font-weight:500}
+.te0{position:sticky;top:0;z-index:5;background:var(--f);margin:0 -15px 12px;padding:calc(12px + env(safe-area-inset-top)) 15px 0}.te0.sm{padding-bottom:8px;margin-bottom:8px}
+.r0{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:10px}.r0.so{grid-template-columns:44px minmax(0,1fr)}.r0 .mo{margin:0}.te0.sm .r0{margin:0}.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}.ib .ic{width:25px;height:25px}.ib.on .ic{fill:#f0557a;stroke:#f0557a}
+.sg{display:grid;grid-template-columns:1.25fr .95fr 1.2fr .7fr;gap:2px;background:var(--s);border-radius:14px;padding:3px}.sg.tre{grid-template-columns:repeat(3,1fr)}.sg button{min-height:44px;border-radius:11px;color:var(--m);font-size:14.5px}.sg button[aria-pressed=true]{background:var(--a);color:var(--on)}
+.tb{display:flex;border-bottom:1px solid var(--l);margin:6px 0 0}.tb button{flex:1;min-height:46px;color:var(--m);border-bottom:3px solid transparent;font-size:15px}.tb button[aria-pressed=true]{color:var(--t);border-color:var(--a)}.tb span{color:var(--m);font-weight:500}
+.sc{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px}.sc h1{overflow-wrap:anywhere;margin-bottom:4px}.sc p{margin:0 0 8px}
+.ep{display:flex;align-items:center;gap:10px}.ep button{width:48px;height:48px;border-radius:50%;background:var(--s);font-size:22px}.ep button:last-child{background:var(--a);color:var(--on)}.ep b{font:700 30px var(--tit);min-width:50px;text-align:center}
+.trama{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:0}.trama.tutta{display:block}.ln{min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.no{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 10px;border-radius:10px;margin-bottom:5px}.no.nu{background:var(--s)}.no .co{margin:0;border-radius:6px}.no .co b{display:none}.no strong,.no span small{display:block}.no small{color:var(--m);font-size:14px;font-weight:500}
+.cm{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.av1{background:var(--s);border-radius:14px;padding:14px;margin-bottom:16px}.av1 p{margin:0 0 4px}.av1 .pi{background:var(--a);color:var(--on);margin-top:8px}
+label{display:block;margin:0 0 14px;color:var(--m);font-weight:500;font-size:15px}label input,label textarea,label select{margin-top:6px;font-weight:400}
+.nb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nb div{background:var(--s);border-radius:14px;padding:14px 8px;text-align:center;color:var(--m);font-size:14px;line-height:1.2}.nb b{display:block;font:700 30px/1.1 var(--tit);color:var(--t)}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:9px 0}.st .ba{grid-column:1/-1;margin:0;height:7px}.st span:nth-child(2){color:var(--m)}
+.mesi{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end}.mesi div{text-align:center;font-size:12px;color:var(--m)}.mesi i{display:block;background:var(--a);border-radius:3px 3px 0 0;min-height:2px}.mesi em{font-style:normal;display:block;color:var(--t);font-size:12px;height:17px}
+.to{position:absolute;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:30;background:#f1f2f5;color:#16181d;border-radius:12px;padding:6px 8px 6px 16px;min-height:56px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:500;box-shadow:0 8px 24px #0008}.to button{min-height:44px;padding:0 12px;color:#b3123a;flex:none}
+.ov{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;background:#000a}.ov>button{flex:1;min-height:60px;width:100%;cursor:default}.ov>button:active{opacity:1}
+.bs{background:var(--f);border-radius:22px 22px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));max-height:90%;display:flex;flex-direction:column;border-top:1px solid var(--l);animation:su .22s ease-out}@keyframes su{from{transform:translateY(60px);opacity:.4}}
+.gp{width:80px;height:28px;margin:0 auto;display:grid;place-items:center;flex:none}.gp::before{content:"";width:46px;height:5px;border-radius:3px;background:var(--m)}
+.bh{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;margin:4px 0 14px}.bh .co{margin:0;border-radius:5px}.bh .co b{display:none}.bh strong,.bh small{display:block}.bh strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bh small{color:var(--m);font-size:14px}.bs h2{margin:18px 0 9px}.bc{overflow-y:auto;flex:1;min-height:0;margin:0 -18px;padding:0 18px}.bs .pis{margin:0 -18px;padding:0 18px}.bs .pis.wr{margin:0;padding:0}
+.ro{display:grid;grid-template-columns:1fr 104px 1fr;gap:10px;align-items:center;margin:14px 0 4px}.ro>span{color:var(--m)}.ro>span:first-child{text-align:right}
+.wh{height:150px;overflow-y:auto;scroll-snap-type:y mandatory;position:relative;border-radius:12px;-webkit-mask-image:linear-gradient(#0003,#000 36%,#000 64%,#0003);mask-image:linear-gradient(#0003,#000 36%,#000 64%,#0003);overscroll-behavior:contain}.wh::before,.wh::after{content:"";display:block;height:50px}.wh button{display:block;width:100%;height:50px;scroll-snap-align:center;font:700 24px var(--tit);color:var(--m)}.wh .x{font-size:38px;color:var(--t)}
+.nx{height:64px;text-align:center;font:700 32px var(--tit);padding:0}
+.vt{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.vt button{min-height:46px;border-radius:14px;background:var(--s);font-size:18px}.vt button[aria-pressed=true]{background:var(--a);color:var(--on)}
+.bb2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;flex:none}.bb2 button{min-height:54px;border-radius:27px;background:var(--s);font-size:18px}.bb2 button:last-child{background:var(--a);color:var(--on)}
+.cr{font-size:15px;color:var(--m)}.cr li{margin:8px 0}.cr ul{padding-left:20px;margin:0}
+@media(prefers-reduced-motion:reduce){.bs{animation:none}}
+</style>
+</head>
+<body><div id="app"><main id="vi" tabindex="-1"></main><nav id="nav" aria-label="Menu"></nav></div>
+<input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="immagine" accept="image/*" hidden>
+<noscript>Segnalibro ha bisogno di JavaScript.</noscript>
+<script>'use strict';{
+// ---------- dati: tutto sta in IndexedDB sul telefono; in memoria ne teniamo una copia
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’´`.]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()
+const due = n => String(n).padStart(2, '0')
+const giorno = (d = new Date()) => `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}`
+const T = new Map()          // titoli: id -> scheda
+let D = []                   // diario: ogni cambio di avanzamento o di stato, con la data
+let M = { nome: '', frase: '', visto: {}, novita: [], chiave: '', ponte: '', copia: '', dopoCopia: 0 }
+let db
+const canale = 'BroadcastChannel' in self ? new BroadcastChannel('segnalibro') : null
+const prom = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
+const fine = t => new Promise((ok, no) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error || new Error('annullata')) })
+
+function apriDb() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('segnalibro', 1)
+    r.onupgradeneeded = () => {
+      const d = r.result
+      d.createObjectStore('titoli', { keyPath: 'id' })
+      d.createObjectStore('diario', { keyPath: 'i' })
+      d.createObjectStore('copertine')
+      d.createObjectStore('meta')
+    }
+    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result) }
+    r.onerror = () => no(r.error)
+  })
+}
+async function leggiTutto() {
+  const t = db.transaction(['titoli', 'diario', 'meta'])
+  const [a, b, c] = await Promise.all([prom(t.objectStore('titoli').getAll()), prom(t.objectStore('diario').getAll()), prom(t.objectStore('meta').get('m'))])
+  T.clear(); for (const x of a) T.set(x.id, x)
+  D = b.sort((p, q) => p.i - q.i)
+  if (c) M = { ...M, ...c }
+}
+// Una sola transazione: o entra tutto o niente
+async function scrivi({ put = [], del = [], ev = [], delEv = [], meta = false, svuota = false, cop = [] }) {
+  const nomi = ['titoli', 'diario', 'meta', 'copertine'], t = db.transaction(nomi, 'readwrite'), f = fine(t), s = n => t.objectStore(n)
+  if (svuota) nomi.slice(0, 2).concat('copertine').forEach(n => s(n).clear())
+  for (const x of put) s('titoli').put(x)
+  for (const id of del) s('titoli').delete(id)
+  for (const e of ev) s('diario').put(e)
+  for (const i of delEv) s('diario').delete(i)
+  for (const [id, v] of cop) s('copertine').put(v, id)
+  if (meta) s('meta').put(M, 'm')
+  await f
+  canale?.postMessage(1)
+}
+const salvaMeta = () => scrivi({ meta: true }).catch(nonSalvato)
+let ultimoI = 0
+const nuovoI = () => ultimoI = Math.max(ultimoI + 1, Date.now() * 100)
+
+// ---------- lettura di una scheda
+const NK = { anime: 'Anime', manga: 'Manga', film: 'Film', serie: 'Serie TV', fumetti: 'Fumetto' }
+const NS = { iniziare: 'Da iniziare', corso: 'In corso', completati: 'Completati', drop: 'Drop' }
+const GR = { anime: ['Anime', ['anime']], manga: ['Manga', ['manga']], fs: ['Film e serie TV', ['film', 'serie']], fumetti: ['Fumetti', ['fumetti']] }
+const MO = { am: ['Anime e manga', ['anime', 'manga']], fs: ['Film, serie e fumetti', ['fs', 'fumetti']] }
+const gruppo = x => x.k === 'film' || x.k === 'serie' ? 'fs' : x.k
+const mondoDi = x => x.k === 'anime' || x.k === 'manga' ? 'am' : 'fs'
+const unico = x => x.k === 'film' || !!x.film          // film, anche anime: niente episodi
+const UNI = { ep: ['Episodio', 'episodi'], cap: ['Capitolo', 'capitoli'], vol: ['Volume', 'volumi'], num: ['Numero', 'numeri'] }
+const unita = x => x.k === 'manga' ? x.u || 'cap' : x.k === 'fumetti' ? 'num' : 'ep'
+const uno = x => UNI[unita(x)][0], tanti = (x, n) => `${n} ${n === 1 ? uno(x).toLowerCase() : UNI[unita(x)][1]}`
+const totale = x => unico(x) ? 1 : x.nm || (x.k === 'manga' ? x.nt?.[unita(x)] : x.n) || 0
+const usciti = x => {
+  if (unico(x)) return 0
+  if (x.ep?.length) { const o = giorno(); let n = 0; for (const d of x.ep) if (d && d <= o) n++; return n }
+  return (x.k === 'manga' && unita(x) !== 'cap' ? 0 : x.us) || 0
+}
+const nome = x => x.st ? `${x.t}, stagione ${x.st}` : x.t
+// «In pari»: hai visto tutto l'uscito ma il titolo continua
+function pari(x) {
+  if (x.s !== 'corso' || unico(x)) return false
+  const t = totale(x), u = usciti(x)
+  if (t && x.p >= t) return false
+  if (x.ep?.length) return u > 0 ? x.p >= u : x.pm === x.p && x.pm != null
+  if (x.pm != null && x.pm === x.p) return true
+  return u > 0 && x.p === u
+}
+const prossimo = x => { const o = giorno(); if (unico(x)) return x.esce && x.esce > o ? { d: x.esce, n: 0 } : null; if (!x.ep) return null; const i = x.ep.findIndex(d => d && d > o); return i < 0 ? null : { d: x.ep[i], n: i + 1 } }
+const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
+const dataBreve = d => { const [a, m, g] = d.split('-'); return `${+g} ${MESI[m - 1]}${+a === new Date().getFullYear() ? '' : ' ' + a}` }
+const giorniDa = d => Math.round((new Date(giorno() + 'T12:00') - new Date(d.slice(0, 10) + 'T12:00')) / 864e5)
+const quando = d => { const n = giorniDa(d); return n === 0 ? 'oggi' : n === 1 ? 'ieri' : n === -1 ? 'domani' : n < 0 && n > -7 ? `fra ${-n} giorni` : n > 0 && n < 7 ? `${n} giorni fa` : dataBreve(d.slice(0, 10)) }
+
+// ---------- cambi: memoria subito, disco dopo, e sempre annullabili
+let avviso = null
+const copia = x => x && JSON.parse(JSON.stringify(x))
+function cambia(prima, dopo, ev, testo) {
+  const id = (dopo || prima).id, ora = Date.now()
+  ev = (ev || []).map(e => ({ ...e, i: nuovoI(), id }))
+  const via = dopo ? [] : D.filter(e => e.id === id)
+  if (dopo) { dopo.mod = ora; if (!dopo.agg0) dopo.agg0 = ora; T.set(id, dopo) } else T.delete(id)
+  D = D.filter(e => !via.includes(e)).concat(ev)
+  M.dopoCopia = (M.dopoCopia || 0) + 1
+  if (testo) avviso = { id, prima, ev, via, testo }
+  return scrivi({ put: dopo ? [dopo] : [], del: dopo ? [] : [id], ev, delEv: via.map(e => e.i), meta: true }).catch(nonSalvato)
+}
+function annulla() {
+  const a = avviso; avviso = null; if (!a) return
+  const ora = T.get(a.id)
+  if (a.prima) {
+    // tiene quello che nel frattempo e' arrivato dalla fonte
+    const q = ora ? { ...ora, s: a.prima.s, p: a.prima.p, v: a.prima.v, q: a.prima.q, u: a.prima.u, px: a.prima.px, pm: a.prima.pm, nm: a.prima.nm, nmx: a.prima.nmx, mod: a.prima.mod } : a.prima
+    T.set(a.id, q)
+  } else T.delete(a.id)
+  const s = new Set(a.ev.map(e => e.i)); D = D.filter(e => !s.has(e.i)).concat(a.via).sort((p, q) => p.i - q.i)
+  return scrivi({ put: a.prima ? [T.get(a.id)] : [], del: a.prima ? [] : [a.id], ev: a.via, delEv: [...s], meta: true }).catch(nonSalvato)
+}
+// Gli eventi del diario: d = giorno, anno o vuoto se non si sa; g = salto fatto in una volta
+function eventi(prima, dopo) {
+  const ev = [], oggi = giorno(), a = prima?.p || 0, b = dopo.p
+  const fin = dopo.s === 'completati', d = fin ? dopo.q : prima ? oggi : ''
+  const cambioU = prima && unita(prima) !== unita(dopo)
+  if (b !== a && !cambioU) ev.push({ k: 'p', d, h: Date.now(), a, b, u: unico(dopo) ? 'film' : unita(dopo), m: dopo.dur || 0, ...(Math.abs(b - a) > 1 ? { g: 1 } : {}) })
+  if (prima?.s !== dopo.s) ev.push({ k: 's', d: fin ? dopo.q : oggi, h: Date.now(), s: dopo.s })
+  return ev
+}
+
+// ---------- copia e ripristino
+async function faiCopia() {
+  const foto = {}
+  for (const x of T.values()) if (x.mia) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(x.id)); if (c) foto[x.id] = await inTesto(c) }
+  const { chiave, ponte, gettone, ...m } = M
+  return JSON.stringify({ tipo: 'segnalibro', versione: 1, fatta: new Date().toISOString(), meta: m, titoli: [...T.values()], diario: D, foto })
+}
+const inTesto = c => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(new Blob([c.b], { type: c.t })) })
+function daTesto(u) { const [h, b] = u.split(','), s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return { t: h.match(/^data:(image\/(?:jpeg|png|webp))/)[1], b: a.buffer } }
+// Un file rovinato o di un'altra app non deve toccare i dati: si controlla tutto prima di scrivere
+const num = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
+const DATA = /^(\d{4}(-\d\d-\d\d)?)?$/
+function controllaCopia(testo) {
+  const c = JSON.parse(testo)
+  if (c?.tipo !== 'segnalibro' || !Array.isArray(c.titoli) || !Array.isArray(c.diario)) throw new Error('non è una copia di Segnalibro')
+  if (c.versione > 1) throw new Error('viene da una versione più nuova: aggiorna prima l\'app')
+  const ids = new Set()
+  for (const x of c.titoli) {
+    if (!x || typeof x.id !== 'string' || ids.has(x.id) || typeof x.t !== 'string' || !(x.k in NK) || !(x.s in NS) || !num(x.p, 0, 1e5) || !DATA.test(x.q || '') || (x.v && !num(x.v, 1, 10)) || (x.ep && !(Array.isArray(x.ep) && x.ep.every(d => typeof d === 'string' && DATA.test(d)))) || ['n', 'nm', 'us', 'y', 'dur', 'st'].some(k => x[k] != null && !num(x[k], 0, 1e5)) || ['o', 'c', 'trama', 'nota'].some(k => x[k] != null && typeof x[k] !== 'string') || (x.gen && !(Array.isArray(x.gen) && x.gen.every(g => typeof g === 'string')))) throw new Error('contiene una scheda danneggiata')
+    ids.add(x.id)
+  }
+  const ii = new Set()
+  for (const e of c.diario) { if (!e || !num(e.i, 1, 1e18) || ii.has(e.i) || typeof e.id !== 'string' || !DATA.test(e.d || '')) throw new Error('contiene un diario danneggiato'); ii.add(e.i) }
+  const m = c.meta && typeof c.meta === 'object' ? c.meta : {}
+  c.meta = { nome: String(m.nome || '').slice(0, 40), frase: String(m.frase || '').slice(0, 120), ritratto: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.ritratto) ? m.ritratto : '', sfondo: /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.sfondo) ? m.sfondo : '', novita: Array.isArray(m.novita) ? m.novita.filter(n => n && typeof n.id === 'string' && typeof n.t === 'string' && /^\d{4}-\d\d-\d\d$/.test(n.d)) : [] }
+  c.cop = Object.entries(c.foto || {}).filter(([id]) => ids.has(id)).map(([id, u]) => [id, daTesto(u)])
+  return c
+}
+async function ripristina(c) {
+  const vM = M
+  M = { ...M, ...c.meta, copia: c.fatta || '', dopoCopia: 0 }
+  try { await scrivi({ put: c.titoli, ev: c.diario, cop: c.cop, meta: true, svuota: true }) } catch (e) { M = vM; throw e }
+  await leggiTutto(); ultimoI = D.reduce((m, e) => Math.max(m, e.i), 0); avviso = null
+}
+
+// ---------- fonti: elenco anime (nell'app), TheTVDB, MangaBaka, Grand Comics Database (col ponte)
+class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo = tipo } }
+async function prendi(u, o = {}) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), o.attesa || 15000)
+  o.signal?.addEventListener('abort', () => c.abort())
+  let r
+  try { r = await fetch(u, { ...o, signal: c.signal }) } catch (e) { if (o.signal?.aborted) throw new Errore('fermata'); throw new Errore('rete') } finally { clearTimeout(t) }
+  if (r.status === 429) throw new Errore('troppe'); if (r.status === 401) throw new Errore('chiave'); if (r.status === 404) throw new Errore('manca')
+  if (!r.ok) throw new Errore('fonte', String(r.status))
+  try { return await r.json() } catch { throw new Errore(o.signal?.aborted ? 'fermata' : 'fonte') }
+}
+
+// ---- anime
+let EL = null, caricaEl = null
+function elenco() {
+  return EL ? Promise.resolve(EL) : caricaEl ||= (async () => {
+    let v = ''; try { v = (await prendi('versione.json', { cache: 'no-cache', attesa: 5000 })).elenco || '' } catch { }
+    const j = await prendi('elenco.json' + (v ? '?v=' + v : ''), { attesa: 90000 })
+    j.n = j.a.map(r => '|' + norm(r[1]) + '|' + (r[2] ? norm(r[2]) + '|' : '') + r[15] + '|')
+    j.pos = new Map(j.a.map((r, i) => [r[0], i]))
+    return EL = j
+  })().catch(e => { caricaEl = null; throw e })
+}
+const FORMA = ['', 'film', 'OVA', 'ONA', 'speciale', '']
+function daElenco(i) {
+  const r = EL.a[i], film = r[4] === 1 && r[5] <= 1, eps = r[5], incerto = r[6] === 1 && eps > 52
+  const x = { id: 'a' + r[0], k: 'anime', t: r[1], y: r[3], n: incerto ? 0 : eps, s: '', p: 0, v: 0, q: '', gen: EL.generi.filter((_, j) => r[12] >> j & 1) }
+  if (r[2]) x.o = r[2]; if (film) { x.film = 1; x.n = 1 } if (FORMA[r[4]]) x.forma = FORMA[r[4]]
+  if (r[7]) x.c = r[7][0] === '~' ? 'https://cdn.myanimelist.net/images/anime/' + r[7].slice(1) : r[7]
+  if (r[8]) x.dur = r[8]; if (r[9]) x.tv = [r[9], incerto && r[10] === 1 ? -1 : r[10], r[11]]; if (incerto) x.us = eps; if (r[6] === 2) x.att = 1; if (r[6]) x.cont = 1
+  return x
+}
+const TIPO_P = [7, 5, 1, 2, -4, -6]
+function punti(s, q, parole, r) {
+  let p = s.includes('|' + q + '|') ? 100 : s.startsWith('|' + q + ' ') ? 72 : s.includes('|' + q + ' ') ? 64 : s.includes('|' + q) ? 56 : (' ' + s.replace(/\|/g, ' ')).includes(' ' + q) ? 42 : 0
+  if (!p) { for (const w of parole) if (!s.includes(w)) return 0; p = parole.every(w => s.includes('|' + w) || s.includes(' ' + w)) ? 28 : 10 }
+  return p + r[13] * 1.6 + TIPO_P[r[4]]
+}
+async function cercaAnime(q) {
+  const e = await elenco(), k = norm(q); if (!k) return []
+  const w = k.split(' '), l = []
+  for (let i = 0; i < e.a.length; i++) { const p = punti(e.n[i], k, w, e.a[i]); if (p) l.push([p, i]) }
+  if (!l.length && k.length > 3) for (let i = 0; i < e.a.length; i++) { if (e.a[i][13] < 9) continue; const p = simile(e.n[i], k); if (p > .5) l.push([p * 100 + e.a[i][13], i]) }
+  return l.sort((a, b) => b[0] - a[0] || e.a[a[1]][3] - e.a[b[1]][3]).slice(0, 36).map(a => daElenco(a[1]))
+}
+// nome scritto male: confronta a coppie di lettere con l'inizio di ogni titolo
+function coppie(s) { const r = new Map(); for (let i = 0; i < s.length - 1; i++) { const c = s.slice(i, i + 2); r.set(c, (r.get(c) || 0) + 1) } return r }
+function simile(s, k) {
+  const a = coppie(k); let m = 0
+  for (const t of s.split('|')) { if (t.length < 3) continue; const u = t.slice(0, k.length + 1); let c = 0; for (const [b, n] of coppie(u)) c += Math.min(n, a.get(b) || 0); m = Math.max(m, 2 * c / (k.length + u.length - 2)) }
+  return m
+}
+async function collegatiAnime(x) {
+  const e = await elenco(), i = e.pos.get(x.id.slice(1)); if (i === undefined) return []
+  const g = j => e.a[j][4] < 2 ? 0 : e.a[j][4] < 4 ? 1 : 2
+  return e.a[i][14].map(k => e.pos.get(k)).filter(j => j !== undefined).sort((a, b) => g(a) - g(b) || (e.a[a][3] || 9999) - (e.a[b][3] || 9999)).map(daElenco)
+}
+
+// ---- TheTVDB
+const TV = 'https://api4.thetvdb.com/v4'
+async function entra(chiave) {
+  const r = await prendi(TV + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ apikey: chiave }) })
+  const g = r?.data?.token; if (!g) throw new Errore('chiave'); return g
+}
+let entrata = null
+async function tv(p, signal) {
+  if (!M.chiave) throw new Errore('senza')
+  for (let giro = 0; ; giro++) {
+    if (!M.gettone) { entrata ||= entra(M.chiave).then(g => { M.gettone = g; return salvaMeta() }).finally(() => entrata = null); await entrata }
+    try { return await prendi(TV + p, { headers: { Authorization: 'Bearer ' + M.gettone }, signal }) } catch (e) { if (e.tipo !== 'chiave' || giro) throw e; M.gettone = '' }
+  }
+}
+const GENT = { Action: 'Azione', Adventure: 'Avventura', Comedy: 'Commedia', Drama: 'Drammatico', Fantasy: 'Fantasy', 'Science Fiction': 'Fantascienza', Romance: 'Romantico', Mystery: 'Mistero', Horror: 'Horror', Thriller: 'Thriller', Crime: 'Poliziesco', History: 'Storico', War: 'Guerra', Western: 'Western', Documentary: 'Documentario', Family: 'Famiglia', Animation: 'Animazione', Children: 'Bambini', Musical: 'Musical', Sport: 'Sport', 'Martial Arts': 'Arti marziali', Suspense: 'Suspense', 'Mini-Series': 'Miniserie', Reality: 'Reality', Anime: 'Anime' }
+const imm = u => !u ? '' : /^https:\/\//.test(u) ? u : 'https://artworks.thetvdb.com' + (u[0] === '/' ? '' : '/') + u
+async function cercaTv(q, signal) {
+  const r = await tv('/search?limit=40&query=' + encodeURIComponent(q), signal), k = norm(q), l = []
+  for (const [i, x] of (r.data || []).entries()) {
+    const film = x.type === 'movie'; if (!film && x.type !== 'series') continue
+    const nomi = [x.name, ...Object.values(x.translations || {}), ...(x.aliases || [])].filter(Boolean).map(norm)
+    const anime = (x.genres || []).includes('Anime')
+    const p = (nomi.includes(k) ? 50 : nomi.some(n => n.startsWith(k + ' ')) ? 30 : nomi.some(n => (' ' + n).includes(' ' + k)) ? 18 : 0) - i - (anime ? 40 : 0) - (x.image_url ? 0 : 12)
+    const id = +(x.tvdb_id || String(x.id).replace(/\D/g, '')); if (!id) continue
+    l.push([p, { id: (film ? 'f' : 't') + id, k: film ? 'film' : 'serie', t: x.translations?.eng || x.name, o: x.name, y: +x.year || 0, n: film ? 1 : 0, s: '', p: 0, v: 0, q: '', c: imm(x.image_url), mini: imm(x.thumbnail), tv: [id, film ? 0 : -2, 0], trama: x.overviews?.ita || x.overviews?.eng || x.overview || '', it: x.translations?.ita || '' }])
+  }
+  return l.sort((a, b) => b[0] - a[0]).map(a => a[1])
+}
+const serieMem = new Map()
+async function serieTv(id, fresco) {
+  const m = serieMem.get(id); if (m && !fresco && Date.now() - m.h < 36e5) return m.v
+  const e = []; let base = null
+  for (let p = 0; p < 6; p++) { const r = await tv(`/series/${id}/episodes/default?page=${p}`); base ||= r.data.series || {}; e.push(...(r.data.episodes || [])); if (!r.links?.next || !(r.data.episodes || []).length) break }
+  const d = (await tv(`/series/${id}/extended?short=true`)).data
+  const v = { ep: e.map(z => ({ s: z.seasonNumber, n: z.number, a: z.absoluteNumber || 0, d: z.aired || '', m: z.runtime || 0 })), finita: d.status?.name === 'Ended', dur: d.averageRuntime || 0, gen: (d.genres || []).map(g => GENT[g.name] || g.name), y: +d.year || +(d.firstAired || '').slice(0, 4) || 0, c: imm(d.image), sta: (d.seasons || []).filter(z => !z.type || z.type.type === 'official' || z.type.type === 'default' || z.type.id === 1).map(z => ({ n: z.number, c: imm(z.image) })) }
+  serieMem.set(id, { h: Date.now(), v }); return v
+}
+const stagioni = v => [...new Set(v.ep.map(e => e.s).filter(s => s > 0))].sort((a, b) => a - b).map(s => { const l = v.ep.filter(e => e.s === s); return { s, n: l.length, y: +(l.find(e => e.d)?.d || '').slice(0, 4) || 0, ep: l } })
+// x diventa una stagione (s>0) o la serie intera (s=0)
+function metti(x, v, s) {
+  const S = stagioni(v), l = s ? S.find(z => z.s === s)?.ep || [] : S.flatMap(z => z.ep), o = giorno()
+  const ult = l.reduce((m, e) => e.d > m ? e.d : m, ''), vecchia = ult && ult < o && giorniDa(ult) > 45
+  const certa = l.length > 0 && l.every(e => e.d && e.d <= o) && (v.finita || s > 0 && (S.some(z => z.s > s) || vecchia)) || v.finita && l.length > 0
+  x.ep = certa ? [] : l.map(e => e.d); x.n = certa ? l.length : 0        // finita: basta il totale
+  const du = l.filter(e => e.m).map(e => e.m); x.dur = du.length ? Math.round(du.reduce((a, b) => a + b, 0) / du.length) : v.dur || x.dur || 0
+  x.gen = v.gen.length ? v.gen : x.gen
+  x.y = (s ? S.find(z => z.s === s)?.y : v.y) || x.y; x.sm = S.filter(z => z.ep.some(e => e.d && e.d <= o)).length
+  if (s && !x.mia) x.c = v.sta.find(z => z.n === s)?.c || x.c
+  return x
+}
+async function trama(x) {
+  const che = x.k === 'film' ? 'movies' : 'series'
+  for (const l of ['ita', 'eng']) try { const r = await tv(`/${che}/${x.tv[0]}/translations/${l}`); if (r.data?.overview) return { trama: r.data.overview, tl: l, it: l === 'ita' ? r.data.name || '' : '' } } catch (e) { if (!['manca', 'fonte'].includes(e.tipo)) throw e }
+  return {}
+}
+// Anime: gli episodi della sua stagione dentro la serie di TheTVDB
+function epAnime(x, v) {
+  delete x.ep; if (!x.cont) return        // finito: basta il totale
+  const [, s, o] = x.tv; let l
+  if (s === -1) l = v.ep.filter(e => e.s > 0).sort((a, b) => a.a - b.a || a.s - b.s || a.n - b.n); else if (s > 0) l = v.ep.filter(e => e.s === s && e.n > o).sort((a, b) => a.n - b.n); else return
+  if (x.n) { if (l.length < x.n && !l.some(e => e.d > giorno())) { if (l.length < x.n * .8) return } l = l.length > x.n && x.n <= 30 ? l.slice(-x.n) : l.slice(0, x.n) }        // stagione divisa in due parti: quella in onda e' l'ultima
+  if (l.length) x.ep = l.map(e => e.d)
+}
+
+// ---- MangaBaka
+const MB = 'https://api.mangabaka.org/v1/series/'
+const GENM = { action: 'Azione', adventure: 'Avventura', comedy: 'Commedia', drama: 'Drammatico', fantasy: 'Fantasy', sci_fi: 'Fantascienza', romance: 'Romantico', slice_of_life: 'Vita quotidiana', supernatural: 'Soprannaturale', mystery: 'Mistero', horror: 'Horror', psychological: 'Psicologico', thriller: 'Thriller', sports: 'Sport', music: 'Musica', mecha: 'Mecha', historical: 'Storico', school_life: 'Scuola' }
+const nonUrla = t => t.length > 3 && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s\-(:"“])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) : t
+function daManga(d) {
+  const en = (d.titles || []).filter(t => t.language === 'en'), t = nonUrla((en.find(z => z.is_primary && z.traits?.includes('official')) || en.find(z => z.traits?.includes('official')) || {}).title || d.title), fin = d.status === 'completed' || d.status === 'cancelled'
+  const cap = Math.floor(+d.total_chapters) || 0, vol = Math.floor(+d.final_volume) || 0
+  const x = { id: 'm' + d.id, k: 'manga', t, y: d.year || 0, s: '', p: 0, v: 0, q: '', u: 'cap', nt: fin ? { cap, vol } : {}, us: fin ? 0 : cap, c: d.cover?.x350?.x1 || d.cover?.x250?.x2 || d.cover?.raw?.url || '', c2: d.cover?.raw?.url || '', gen: [...new Set((d.genres || []).map(g => GENM[g]).filter(Boolean))], trama: (d.description || '').replace(/<[^>]+>/g, '').trim(), tl: 'eng' }
+  const o = nonUrla(d.romanized_title || d.title); if (o && norm(o) !== norm(t)) x.o = o
+  if (d.type && d.type !== 'manga') x.forma = d.type === 'oel' ? 'in inglese' : d.type
+  return x
+}
+async function cercaManga(q, signal) {
+  const r = await prendi(MB + 'search?limit=30&q=' + encodeURIComponent(q), { signal }), k = norm(q)
+  return (r.data || []).filter(d => d.state === 'active' && d.type !== 'novel' && d.content_rating !== 'pornographic').map((d, i) => { const x = daManga(d), n = [norm(x.t), norm(x.o || ''), ...(d.titles || []).map(t => norm(t.title))], po = d.popularity?.global?.current; return [(n.includes(k) ? 40 : n.some(z => z.startsWith(k)) ? 20 : 0) + (po ? Math.max(0, 25 - Math.log2(po) * 2) : 0) - i * .8, x] }).sort((a, b) => b[0] - a[0]).map(a => a[1])
+}
+
+// ---- Fumetti: il sito non accetta chiamate dalle pagine web, serve il ponte
+const PAESI = { it: 'Italia', us: 'Stati Uniti', fr: 'Francia', gb: 'Regno Unito', es: 'Spagna', de: 'Germania', be: 'Belgio', br: 'Brasile', jp: 'Giappone', ca: 'Canada', nl: 'Paesi Bassi', ar: 'Argentina', mx: 'Messico', se: 'Svezia', dk: 'Danimarca', no: 'Norvegia', fi: 'Finlandia', pt: 'Portogallo', au: 'Australia' }
+const ponte = p => M.ponte.replace(/\/+$/, '') + p
+async function cercaFumetti(q, signal) {
+  if (!M.ponte) throw new Errore('ponte')
+  const r = await prendi(ponte('/cerca?q=' + encodeURIComponent(q)), { signal, attesa: 25000 }), k = norm(q)
+  return (r.results || []).map(d => {
+    const id = +(d.api_url.match(/series\/(\d+)/) || [])[1], n = new Set((d.issue_descriptors || []).map(z => z.replace(/\s*\[.*$/, '').trim())).size || d.active_issues?.length || 0
+    const p = (norm(d.name) === k ? 40 : norm(d.name).startsWith(k) ? 20 : 0) + ({ it: 25, us: 14, fr: 4, gb: 4 }[d.country] || 0) + Math.min(15, n / 4)
+    return [p, { id: 'g' + id, k: 'fumetti', t: d.name, y: d.year_began || 0, n: d.year_ended ? n : 0, us: d.year_ended ? 0 : n, s: '', p: 0, v: 0, q: '', gen: [], paese: PAESI[d.country] || (d.country || '').toUpperCase(), albi: (d.active_issues || []).slice(0, 3).map(z => +(z.match(/issue\/(\d+)/) || [])[1]).filter(Boolean) }]
+  }).filter(a => a[1].id !== 'gNaN').sort((a, b) => b[0] - a[0]).slice(0, 40).map(a => a[1])
+}
+
+// ---------- dettagli dopo l'aggiunta e aggiornamenti periodici. Cambia solo cio' che viene dalla fonte
+async function arricchisci(x, fresco) {
+  const n = {}
+  if (x.k === 'manga' && /^m\d/.test(x.id)) { const d = daManga((await prendi(MB + x.id.slice(1))).data); Object.assign(n, { nt: d.nt, us: d.us, gen: d.gen, trama: d.trama, tl: d.tl, c: d.c, c2: d.c2 }) }
+  else if (x.k === 'fumetti' && x.albi?.length && !x.c && M.ponte) { for (const i of x.albi) { const d = await prendi(ponte('/albo?id=' + i), { attesa: 25000 }); if (/^https:\/\//.test(d.cover)) { n.c = d.cover; break } } }
+  else if (x.tv && M.chiave) {
+    if (!x.trama || x.tl === 'eng' || x.k !== 'anime' && !x.tl) Object.assign(n, await trama(x))
+    if (x.k === 'film') { const d = (await tv(`/movies/${x.tv[0]}/extended?short=true`)).data; if (d.runtime) n.dur = d.runtime; n.gen = (d.genres || []).map(g => GENT[g.name] || g.name); if (d.first_release?.date) n.esce = d.first_release.date.slice(0, 10) }
+    else { const v = await serieTv(x.tv[0], fresco), y = { ...x, ...n }; if (x.k === 'serie') { metti(y, v, x.st || 0); for (const k of ['ep', 'n', 'dur', 'gen', 'sm', 'c', 'y']) n[k] = y[k] } else if (!unico(x)) { if (EL) { const i = EL.pos.get(x.id.slice(1)); if (i !== undefined) { const e = daElenco(i); y.n = n.n = e.n; n.us = e.us || 0; n.cont = y.cont = e.cont || 0 } } epAnime(y, v); n.ep = y.ep || [] } }
+  }
+  // film anime: non hanno un collegamento, si cercano per nome e anno solo per la trama
+  else if (x.k === 'anime' && x.film && !x.trama && M.chiave) for (const t of [x.t, x.o].filter(Boolean)) {
+    const k = norm(t), d = ((await tv('/search?type=movie&limit=10&query=' + encodeURIComponent(t))).data || []).find(z => Math.abs(+z.year - x.y) < 2 && [z.name, ...Object.values(z.translations || {}), ...(z.aliases || [])].some(a => a && norm(a) === k))
+    if (d?.overviews?.ita || d?.overviews?.eng) { n.trama = d.overviews.ita || d.overviews.eng; n.tl = d.overviews.ita ? 'ita' : 'eng'; break }
+  }
+  if (x.c && !fresco) delete n.c
+  if (x.mia) delete n.c
+  return n
+}
+// quanto spesso riguardare una scheda, in ore; 0 = mai
+function ogni(x) {
+  if (x.man || unico(x) && !(x.esce > giorno())) return 0
+  if (x.k === 'fumetti') return 0
+  if (x.s === 'corso') return 12
+  if (x.s === 'iniziare') return prossimo(x) || x.att || x.k === 'serie' && !x.n ? 24 : 24 * 30
+  if (x.s === 'completati' && x.k === 'serie') return 24 * 7
+  return 0
+}
+
+// ---------- copertine: salvate piccole sul telefono; se il sito non lo permette, si tiene l'originale nella cache
+async function piccola(blob, lato = 400) {
+  const u = URL.createObjectURL(blob)
+  try {
+    const i = new Image(); i.src = u; await i.decode()
+    const w = Math.min(lato, i.naturalWidth), h = Math.round(i.naturalHeight * w / i.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h
+    c.getContext('2d').drawImage(i, 0, 0, w, h)
+    const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82)); if (!b) throw new Error('immagine')
+    return { t: 'image/jpeg', b: await b.arrayBuffer() }
+  } finally { URL.revokeObjectURL(u) }
+}
+async function scaricaCopertina(x) {
+  const vie = [x.c, x.c2, M.ponte && ponte('/img?u=' + encodeURIComponent(x.c))].filter(Boolean)
+  for (const u of vie) try {
+    const r = await fetch(u, { mode: 'cors', cache: 'no-store', signal: AbortSignal.timeout?.(20000) }); if (!r.ok) continue
+    const b = await r.blob(); if (b.size > 2e7) continue
+    return await piccola(b)
+  } catch { }
+  if ('caches' in self) try { const c = await caches.open('segnalibro-copertine'); if (!await c.match(x.c)) await c.put(x.c, await fetch(x.c, { mode: 'no-cors' })) } catch { }
+  return null
+}
+
+// ---------- interfaccia
+const $ = i => document.getElementById(i)
+const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const virg = n => String(n).replace('.', ',')
+const IC = { home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z', ind: 'M20 12H5M11 5l-7 7 7 7', len: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21', piu: 'M12 4v16M4 12h16', nov: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', io: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-5 4-7 8-7s8 2 8 7', cuore: 'M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.700-9 11.700z', imp: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5' }
+const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`
+const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5-7 5z"/></svg>'
+const VERSIONE = '1.0.0'
+
+let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false
+const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
+const VISTI = new Map()                                                    // schede trovate ma non ancora aggiunte
+const scheda = id => T.get(id) || VISTI.get(id)
+const ricorda = l => { for (const x of l) if (!T.has(x.id)) VISTI.set(x.id, x); return l }
+const mioMondo = x => mondoDi(x) === mondo
+
+// ---- copertine
+const URLS = new Map(), inCorso = new Set()
+const cop = x => `<span class="co${x.c || T.has(x.id) ? '' : ' v'}" data-cop="${e(x.id)}"><b>${e(nome(x))}</b></span>`
+function mettiImg(el, u) { if (!el.isConnected) return; const i = new Image(); i.alt = ''; i.decoding = 'async'; i.onload = () => { if (!el.querySelector('img')) { el.append(i); el.classList.remove('v') } }; i.onerror = () => { const x = scheda(el.dataset.cop) || fo?.x; if (x?.c && u !== x.c && u[0] !== 'b') mettiImg(el, x.c); else el.classList.add('v') }; i.src = u }
+async function disegnaCop(el) {
+  const id = el.dataset.cop, x = scheda(id) || (fo?.x.id === id ? fo.x : null); if (!x || el.dataset.ok) return; el.dataset.ok = 1
+  if (T.has(id)) {
+    if (!URLS.has(id)) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(id)).catch(() => null); if (c && !URLS.has(id)) URLS.set(id, URL.createObjectURL(new Blob([c.b], { type: c.t }))) }
+    if (URLS.has(id)) return mettiImg(el, URLS.get(id))
+  }
+  if (x.c) mettiImg(el, !T.has(id) && x.mini || x.c); else el.classList.add('v')
+}
+const occhio = new IntersectionObserver(l => { for (const o of l) if (o.isIntersecting) { occhio.unobserve(o.target); disegnaCop(o.target) } }, { rootMargin: '300px' })
+const guarda = r => { for (const c of r.querySelectorAll('[data-cop]')) if (!c.dataset.ok) occhio.observe(c) }
+const dimentica = id => { const u = URLS.get(id); if (u) { URLS.delete(id); setTimeout(() => URL.revokeObjectURL(u), 5000) } }
+async function salvaCopertina(x) {
+  if (!x.c || inCorso.has(x.id)) return
+  inCorso.add(x.id)
+  const c = await scaricaCopertina(x)
+  if (!c || !T.has(x.id)) return
+  await scrivi({ cop: [[x.id, c]] }).catch(nonSalvato); dimentica(x.id)
+}
+
+// ---- pezzi
+const stato = x => x.s ? NS[x.s] : ''
+const genere = x => x.film ? 'Anime, film' : x.k === 'anime' && x.forma ? 'Anime, ' + x.forma : x.k === 'manga' && x.forma ? x.forma[0].toUpperCase() + x.forma.slice(1) : NK[x.k]
+const sotto = x => [x.st ? 'Stagione ' + x.st : '', x.y || '', genere(x), x.paese || ''].filter(Boolean).join(', ')
+function punto(x) {
+  if (unico(x)) return x.esce && x.esce > giorno() ? 'Esce il ' + dataBreve(x.esce) : ''
+  const t = totale(x), u = usciti(x)
+  return x.p ? `${uno(x)} ${x.p}${t ? ' di ' + t : ''}` : t ? tanti(x, t) : u ? tanti(x, u) + (u === 1 ? ' uscito' : ' usciti') : ''
+}
+const dataQ = q => !q ? 'Data non ricordata' : q.length > 4 ? 'Finito il ' + dataBreve(q) : 'Visto nel ' + q
+const letto = x => x.k === 'manga' || x.k === 'fumetti'
+const dataF = x => letto(x) ? dataQ(x.q).replace('Visto', 'Letto') : unico(x) ? dataQ(x.q).replace('Finito', 'Visto') : dataQ(x.q)
+const tess = (x, s) => `<button class="ti k-${x.k}" data-a="${T.has(x.id) ? 'scheda' : 'apri'}" data-id="${e(x.id)}">${cop(x)}${e(nome(x))}<small>${e(s ?? (x.s === 'completati' ? (x.v ? 'Voto ' + virg(x.v) : '') : punto(x)))}</small></button>`
+const fila = l => l.length ? `<div class="fi">${l.join('')}</div>` : '<p class="m">Ancora niente.</p>'
+function riga(x) {
+  const pa = pari(x), t = totale(x), piu = x.s === 'corso' && !unico(x) && (!pa || x.k === 'manga' || x.k === 'fumetti')
+  return `<div class="ri k-${x.k}"><button class="ti" data-a="scheda" data-id="${e(x.id)}" tabindex="-1" aria-hidden="true">${cop(x)}</button><button class="tx" data-a="scheda" data-id="${e(x.id)}"><strong>${e(x.t)}</strong><small>${e(sotto(x))}</small>${x.s === 'completati' ? `<small>${dataF(x)}</small>` : punto(x) ? `<small>${punto(x)}${pa ? ', <span class="pa">in pari</span>' : ''}</small>` : ''}${t && x.s === 'corso' ? `<span class="ba"><i style="width:${Math.min(100, x.p / t * 100)}%"></i></span>` : ''}</button><div class="rx"><button class="sb" data-a="apri" data-id="${e(x.id)}" aria-label="Cambia stato di ${e(nome(x))}">${SB}</button>${piu ? `<button class="piu" data-a="piu1" data-id="${e(x.id)}" aria-label="Segna uno in più per ${e(nome(x))}">+1</button>` : x.v ? `<span class="vo" aria-label="Voto ${virg(x.v)}">${virg(x.v)}</span>` : ''}</div></div>`
+}
+const pill = (v, o, a) => `<div class="pis" role="group">${o.map(([k, n]) => `<button class="pi" data-a="${a}" data-v="${e(k)}" aria-pressed="${v === k}">${e(n)}</button>`).join('')}</div>`
+const sel = () => `<div class="mo" role="group" aria-label="Coppia">${Object.entries(MO).map(([k, [n]]) => `<button data-a="mondo" data-v="${k}" aria-pressed="${k === mondo}">${n}</button>`).join('')}</div>`
+const indietro = (t, destra = '') => `<div class="te0 sm"><div class="r0${destra ? '' : ' so'}"><button class="ib" data-a="indietro" aria-label="Torna indietro">${ico('ind')}</button><h1>${e(t)}</h1>${destra}</div></div>`
+const recenti = l => l.sort((a, b) => (b.mod || 0) - (a.mod || 0))
+
+// ---- schermate
+const SCH = {
+  home() {
+    const tutti = [...T.values()]
+    if (!tutti.length) return `<div class="hh"><h1>Segnalibro</h1></div><div class="av1"><p><strong>Qui tieni il segno di tutto quello che guardi e leggi.</strong></p><p class="m">Tocca +, scrivi un nome e scegli la copertina. Le liste restano solo su questo telefono.</p><button class="pi" data-a="vai" data-v="piu">Aggiungi il primo titolo</button></div>${M.chiave ? '' : `<div class="av1"><p><strong>Per film e serie TV serve la chiave TheTVDB.</strong></p><p class="m">Si inserisce una volta sola. Anime e manga funzionano anche senza.</p><button class="pi" data-a="vai" data-v="imp">Inserisci la chiave</button></div>`}<button class="ln" data-a="ripristina">Hai già una copia? Ripristinala</button>`
+    const c = recenti(tutti.filter(x => x.s === 'corso' && !pari(x))), pa = tutti.filter(pari).length
+    const u = tutti.filter(x => x.s === 'corso' || x.s === 'iniziare').map(x => [x, prossimo(x)]).filter(a => a[1] && giorniDa(a[1].d) > -60).sort((a, b) => a[1].d.localeCompare(b[1].d)).slice(0, 15)
+    const nn = M.novita.filter(n => !n.l).length, gg = M.copia ? giorniDa(M.copia) : 999, serve = tutti.length > 4 && M.dopoCopia > 9 && gg > 20
+    return `<div class="hh"><h1>Continua</h1><button class="tn" data-a="vai" data-v="nov" aria-label="Novità, ${nn} non lette">${ico('nov')}${nn ? `<i>${nn}</i>` : ''}</button></div>${serve ? `<div class="av1"><p><strong>${M.copia ? `L'ultima copia è di ${gg} giorni fa.` : 'Non hai ancora fatto una copia.'}</strong></p><p class="m">Se perdi il telefono, le liste si recuperano solo da lì.</p><button class="pi" data-a="copia">Salva copia</button></div>` : ''}<div class="ca">${c.map(riga).join('') || `<p class="m">${pa ? 'Sei in pari con tutto.' : 'Non stai seguendo niente.'}</p>`}</div>${pa && c.length ? `<p class="m" style="margin-top:12px">${pa === 1 ? 'Un altro titolo è' : `Altri ${pa} titoli sono`} in pari: ${pa === 1 ? 'torna' : 'tornano'} qui quando esce qualcosa.</p>` : ''}<h2>In uscita, fra i tuoi titoli</h2>${u.length ? fila(u.map(([x, p]) => tess(x, (p.n ? (p.n === 1 ? 'Inizia ' : `Ep. ${p.n}, `) : 'Esce ') + quando(p.d)))) : '<p class="m">Nessuna data in arrivo.</p>'}<h2>Non sai che cosa scegliere?</h2><div class="pis"><button class="pi" data-a="caso">Pesca a caso dai Da iniziare</button></div>${caso && T.get(caso)?.s === 'iniziare' ? `<div class="gr" style="margin-top:14px">${tess(T.get(caso), NK[T.get(caso).k])}</div>` : ''}`
+  },
+  liste() {
+    if (!MO[mondo][1].includes(tipo)) tipo = MO[mondo][1][0]
+    const di = k => [...T.values()].filter(x => gruppo(x) === k && x.s === st), q = norm(cercaL), l = recenti(di(tipo).filter(x => !q || norm(nome(x) + ' ' + (x.o || '') + ' ' + (x.it || '')).includes(q)))
+    let c = `<div class="ca">${l.map(riga).join('')}</div>`
+    if (st === 'completati') {
+      const a = x => (x.q || '').slice(0, 4), m = new Map(); l.sort((x, y) => a(y).localeCompare(a(x)) || (y.q || '').localeCompare(x.q || '') || (y.mod || 0) - (x.mod || 0))
+      for (const x of l) { if (!m.has(a(x))) m.set(a(x), []); m.get(a(x)).push(x) }
+      c = [...m].map(([y, z]) => `<h2 class="h4n">${y || 'Data non ricordata'}<span>${z.length}</span></h2><div class="ca">${z.map(riga).join('')}</div>`).join('')
+    }
+    return `<div class="te0">${lente ? `<div class="r0 so"><button class="ib" data-a="lente" aria-label="Chiudi la ricerca">${ico('ind')}</button><input id="filtra" type="search" placeholder="Cerca in questa lista" aria-label="Cerca in questa lista" autocomplete="off" value="${e(cercaL)}"></div>` : `<div class="r0"><button class="ib" data-a="indietro" aria-label="Torna indietro">${ico('ind')}</button>${sel()}<button class="ib" data-a="lente" aria-label="Cerca in questa lista">${ico('len')}</button></div>`}<div class="sg" role="group" aria-label="Stato">${Object.entries(NS).map(([k, n]) => `<button data-a="st" data-v="${k}" aria-pressed="${k === st}">${n}</button>`).join('')}</div><div class="tb" role="group" aria-label="Tipo">${MO[mondo][1].map(k => `<button data-a="tipo" data-v="${k}" aria-pressed="${k === tipo}">${GR[k][0]} <span>${di(k).length}</span></button>`).join('')}</div></div>${l.length ? c : `<p class="m">${q ? 'Nessun titolo con questo nome.' : 'Qui non c\'è ancora niente.'}</p>`}`
+  },
+  piu: () => `<h1 style="margin-bottom:12px">Aggiungi</h1><input id="cerca" type="search" placeholder="Scrivi un nome" aria-label="Cerca un titolo" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${e(C.q)}"><div style="height:12px"></div>${pill(filtro, [['tutto', 'Tutto'], ...Object.entries(GR).map(([k, g]) => [k, g[0]])], 'filtro')}<div id="ris" aria-live="polite">${risultati()}</div>`,
+  scheda() {
+    const x = T.get(R.id); if (!x) return indietro('') + '<p class="m">Questo titolo non è più nella tua lista.</p>'
+    const t = totale(x), pa = pari(x), pr = prossimo(x), info = [x.gen?.slice(0, 5).join(', '), x.dur ? `${x.dur} minuti${unico(x) ? '' : ' a episodio'}` : ''].filter(Boolean)
+    return `<div class="k-${x.k}">${indietro('', `<button class="ib${x.pref ? ' on' : ''}" data-a="pref" data-id="${e(x.id)}" aria-pressed="${!!x.pref}" aria-label="Preferito">${ico('cuore')}</button>`)}<div class="sc"><div>${cop(x)}</div><div><h1>${e(x.t)}</h1><p class="m">${e(sotto(x))}</p>${x.s === 'corso' && !unico(x) ? `<div class="ep"><button data-a="meno1" data-id="${e(x.id)}" aria-label="Uno in meno">−</button><b>${x.p}</b><button data-a="piu1" data-id="${e(x.id)}" aria-label="Uno in più">+</button></div><p class="m" style="margin-top:8px">${t ? 'di ' + tanti(x, t) : usciti(x) ? `${UNI[unita(x)][1]}, ${usciti(x)} usciti` : UNI[unita(x)][1] + (letto(x) ? ' letti' : ' visti')}${pa ? ', <span class="pa">in pari</span>' : ''}</p>` : `${punto(x) ? `<p>${punto(x)}</p>` : ''}${x.v ? `<p><strong>Voto ${virg(x.v)}</strong></p>` : ''}${x.s === 'completati' ? `<p>${dataF(x)}</p>` : ''}`}</div></div><button class="bu a" data-a="apri" data-id="${e(x.id)}">${stato(x)}. Modifica</button>${x.s === 'corso' && !unico(x) && !x.ep?.length && (!t || x.cont) && !(t && x.p >= t) ? `<button class="bu" data-a="inpari" data-id="${e(x.id)}">${x.pm === x.p && x.pm != null ? 'Non sono più in pari' : 'Sono in pari con le uscite'}</button>` : ''}${pr ? `<p style="margin:16px 0 0">${pr.n ? 'Episodio ' + pr.n : 'Uscita'}: <strong>${quando(pr.d)}</strong></p>` : ''}${x.trama ? `<h2>Trama</h2><p class="trama" id="trama">${e(x.trama)}</p><button class="ln" data-a="trama" id="tuttaT" hidden>Leggi tutta</button>` : ''}${info.length ? `<p class="m" style="margin-top:12px">${e(info.join('. '))}</p>` : ''}<h2>Le tue note</h2><textarea id="nota" maxlength="4000" aria-label="Le tue note" placeholder="Solo per te">${e(x.nota || '')}</textarea><div id="colleg"></div>${x.o && norm(x.o) !== norm(x.t) ? `<p class="m" style="margin-top:20px">Titolo originale: ${e(x.o)}</p>` : ''}<button class="ln" data-a="vai" data-v="mano" data-id="${e(x.id)}">Correggi titolo, totale o copertina</button></div>`
+  },
+  nov() {
+    const l = M.novita.filter(n => !solo || !n.l)
+    return `${indietro('Novità')}<div class="cm">${pill(solo ? 'n' : 't', [['t', 'Tutte'], ['n', 'Non lette']], 'solo').replace('class="pis"', 'class="pis wr"')}${M.novita.some(n => !n.l) ? '<button class="ln" data-a="lette">Segna come lette</button>' : ''}</div>${l.map(n => { const x = T.get(n.id) || { id: n.id, k: 'anime', t: n.t }; return `<button class="no${n.l ? '' : ' nu'}" data-a="novita" data-i="${M.novita.indexOf(n)}">${cop(x)}<span><strong>${e(nome(x))}</strong><small>${e(n.x)}</small></span><small>${quando(n.d)}</small></button>` }).join('') || '<p class="m">Niente di nuovo. Qui compaiono gli episodi usciti dei titoli che segui.</p>'}`
+  },
+  io() {
+    const num = s => [...T.values()].filter(x => mioMondo(x) && x.s === s).length, pr = recenti([...T.values()].filter(x => mioMondo(x) && x.pref))
+    const vis = new Set(), att = []; for (let i = D.length - 1; i >= 0 && att.length < 12; i--) { const v = D[i], x = T.get(v.id); if (!x || vis.has(v.id) || !mioMondo(x)) continue; vis.add(v.id); att.push([x, v]) }
+    return `<div class="bn">${M.sfondo ? `<img src="${e(M.sfondo)}" alt="">` : '<svg class="bg" viewBox="0 0 600 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="150" fill="var(--b1)"/><circle cx="430" cy="74" r="46" fill="var(--b3)"/><path d="M0 112 90 62l70 42 96-72 120 84 84-46 140 62v70H0z" fill="var(--b2)"/><path d="M0 130q150-34 300-6t300-10v40H0z" fill="var(--f)"/></svg>'}<button class="tn" data-a="vai" data-v="imp" aria-label="Impostazioni">${ico('imp')}</button></div><button class="te" data-a="vai" data-v="chi" aria-label="Modifica il profilo"><span class="av">${M.ritratto ? `<img src="${e(M.ritratto)}" alt="">` : e((M.nome || 'S')[0].toUpperCase())}</span><div><h1>${e(M.nome || 'Il tuo nome')}</h1><p>${e(M.frase || 'Tocca per scrivere la tua frase')}</p></div></button>${sel()}<div class="nu3">${['iniziare', 'corso', 'completati'].map(s => `<button data-a="lista" data-v="${s}"><b>${num(s)}</b>${NS[s]}</button>`).join('')}</div><button class="bu" data-a="vai" data-v="stat">Statistiche</button><h2>Ultime attività</h2>${fila(att.map(([x, v]) => tess(x, `${v.k === 'p' && x.s === 'corso' ? uno(x) + ' ' + x.p : stato(x)}, ${quando(giorno(new Date(v.h)))}`)))}<h2>Preferiti</h2>${pr.length ? fila(pr.map(x => tess(x))) : '<p class="m">Tocca il cuore nella scheda di un titolo.</p>'}`
+  },
+  stat() {
+    const anni = [...new Set(D.map(v => (v.d || '').slice(0, 4)).filter(a => a))].sort().reverse(), qui = d => annoS === 'sempre' || (d || '').startsWith(annoS)
+    let min = 0; const n = { ep: 0, cap: 0, vol: 0, num: 0, film: 0 }
+    // «Sempre» conta le schede come sono ora; un anno conta solo cio' che ha una data in quell'anno
+    if (annoS === 'sempre') for (const x of T.values()) { if (unico(x)) { if (x.s === 'completati') { n.film++; min += x.dur || 0 } } else { n[unita(x)] += x.p; if (unita(x) === 'ep') min += x.p * (x.dur || 0) } }
+    else for (const v of D) if (v.k === 'p' && qui(v.d) && T.has(v.id)) { const d = v.b - v.a; n[v.u] = (n[v.u] || 0) + d; if (v.u === 'ep' || v.u === 'film') min += d * (T.get(v.id).dur || v.m || 0) }
+    const fin = [...T.values()].filter(x => x.s === 'completati' && qui(x.q)), vt = fin.filter(x => x.v), gen = {}, mesi = Array(12).fill(0)
+    for (const x of fin) for (const g of x.gen || []) gen[g] = (gen[g] || 0) + 1
+    if (annoS !== 'sempre') for (const x of fin) if (x.q.length > 4) mesi[+x.q.slice(5, 7) - 1]++
+    const g = Object.entries(gen).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = Math.max(1, ...mesi), perK = Object.keys(NK).map(k => [NK[k], fin.filter(x => x.k === k).length]).filter(a => a[1]), ore = Math.round(min / 60), b = (v, t) => v > 0 ? `<div><b>${v.toLocaleString('it-IT')}</b>${t}</div>` : ''
+    return `${indietro('Statistiche')}${pill(annoS, [['sempre', 'Sempre'], ...anni.map(a => [a, a])], 'anno')}<h2>${annoS === 'sempre' ? 'In tutto' : 'Nel ' + annoS}</h2><div class="nb">${b(ore, ore === 1 ? 'ora guardata' : 'ore guardate')}${b(n.ep, n.ep === 1 ? 'episodio' : 'episodi')}${b(n.film, 'film')}${b(n.cap, n.cap === 1 ? 'capitolo' : 'capitoli')}${b(n.vol, n.vol === 1 ? 'volume' : 'volumi')}${b(n.num, n.num === 1 ? 'albo' : 'albi')}${b(fin.length, fin.length === 1 ? 'completato' : 'completati')}${vt.length ? `<div><b>${virg(+(vt.reduce((s, x) => s + x.v, 0) / vt.length).toFixed(1))}</b>voto medio</div>` : ''}</div>${!fin.length && !min && !Object.values(n).some(v => v) ? '<p class="m">Ancora niente da contare.</p>' : ''}${perK.length ? `<h2>Completati per tipo</h2>${perK.map(([k, v]) => `<div class="st"><span>${k}</span><span>${v}</span><div class="ba"><i style="width:${v / fin.length * 100}%"></i></div></div>`).join('')}` : ''}${annoS !== 'sempre' && mx && mesi.some(v => v) ? `<h2>Completati per mese</h2><div class="mesi">${mesi.map((v, i) => `<div aria-label="${MESI[i]}: ${v}"><em>${v || ''}</em><i style="height:${Math.round(v / mx * 90)}px"></i>${MESI[i][0].toUpperCase()}</div>`).join('')}</div>` : ''}${g.length ? `<h2>Generi dei completati</h2>${g.map(([k, v]) => `<div class="st"><span>${e(k)}</span><span>${v}</span><div class="ba"><i style="width:${v / g[0][1] * 100}%"></i></div></div>`).join('')}` : ''}<p class="cr" style="margin-top:20px">Le ore sono una stima, dalla durata media degli episodi. ${annoS === 'sempre' ? '' : 'I titoli senza data non sono contati negli anni.'}</p>`
+  },
+  imp: () => `${indietro('Impostazioni')}<h2 style="margin-top:8px">I tuoi dati</h2><p class="m">Stanno solo su questo telefono: ${T.size} titoli. ${M.copia ? `Ultima copia: ${quando(giorno(new Date(M.copia)))}.` : 'Non hai ancora fatto una copia.'}</p><div class="bu2"><button class="bu" data-a="copia">Salva copia</button><button class="bu" data-a="ripristina">Ripristina</button></div><p class="cr" style="margin-top:10px">Nella copia ci sono liste, voti, note e profilo. La chiave non c'è, e le copertine si riscaricano da sole.</p><h2>Chiave TheTVDB</h2><p class="m">Serve per film e serie TV, e per le trame italiane degli anime. Resta su questo telefono.</p><input id="chiave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave TheTVDB" placeholder="${M.chiave ? 'Chiave salvata' : 'Incolla qui la chiave'}"><div class="bu2"><button class="bu" data-a="chiave">Salva e prova</button>${M.chiave ? '<button class="bu" data-a="viachiave">Togli</button>' : ''}</div><p id="esitoC" role="status" style="margin-top:10px"></p><h2>Ricerca dei fumetti</h2><p class="m">Il Grand Comics Database non risponde alle pagine web: serve un piccolo passaggio, spiegato nella guida. Senza, i fumetti si aggiungono a mano.</p><input id="ponte" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Indirizzo del passaggio" placeholder="https://..." value="${e(M.ponte)}"><button class="bu" data-a="ponte">Salva e prova</button><p id="esitoP" role="status" style="margin-top:10px"></p><h2>Crediti</h2><div class="cr"><ul><li>Anime: <a href="https://github.com/cedya77/anime-offline-database" target="_blank" rel="noopener">anime-offline-database</a> e <a href="https://github.com/Fribb/anime-lists" target="_blank" rel="noopener">Fribb/anime-lists</a>, con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. L'elenco ridotto è <a href="elenco.json" target="_blank" rel="noopener">scaricabile</a>.</li><li>Film, serie e trame: metadata provided by <a href="https://thetvdb.com" target="_blank" rel="noopener">TheTVDB</a>. Please consider adding missing information or subscribing.</li><li>Manga: <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a> e le sue fonti.</li><li>Fumetti: <a href="https://www.comics.org" target="_blank" rel="noopener">Grand Comics Database</a>, licenza CC BY-SA 4.0.</li></ul></div><p class="cr" style="margin-top:18px">Segnalibro ${VERSIONE}${EL ? `, elenco anime del ${dataBreve(EL.v)}` : ''}</p>`,
+  chi: () => `${indietro('Il tuo profilo')}<label>Nome<input id="nome" maxlength="40" autocomplete="off" value="${e(M.nome)}"></label><label>La tua frase<input id="frase" maxlength="120" autocomplete="off" value="${e(M.frase)}"></label><div class="bu2"><button class="bu" data-a="foto" data-v="ritratto">${M.ritratto ? 'Cambia foto' : 'Scegli una foto'}</button><button class="bu" data-a="foto" data-v="sfondo">${M.sfondo ? 'Cambia sfondo' : 'Scegli uno sfondo'}</button></div>${M.ritratto || M.sfondo ? `<div class="bu2">${M.ritratto ? '<button class="ln" data-a="viafoto" data-v="ritratto">Togli la foto</button>' : '<span></span>'}${M.sfondo ? '<button class="ln" data-a="viafoto" data-v="sfondo">Togli lo sfondo</button>' : ''}</div>` : ''}<button class="bu a" data-a="salvachi">Salva</button>`,
+  mano() {
+    const x = R.id ? T.get(R.id) : null, k = x?.k || R.k || 'fumetti'
+    if (R.id && !x) return indietro('') + '<p class="m">Questo titolo non è più nella tua lista.</p>'
+    return `${indietro(x ? 'Correggi' : 'Aggiungi a mano')}${x ? '' : `<div style="margin-bottom:14px">${pill(k, Object.entries(NK), 'manok').replace('class="pis"', 'class="pis wr"')}</div>`}<label>Titolo<input id="mt" maxlength="200" autocomplete="off" value="${e(x ? x.t : R.t || '')}"></label><label>Anno<input id="my" type="number" inputmode="numeric" min="1800" max="2100" value="${x?.y || ''}"></label>${unico(x || { k }) ? '' : `<label>Totale di ${x ? UNI[unita(x)][1] : UNI[unita({ k })][1]}, se lo sai<input id="mn" type="number" inputmode="numeric" min="0" max="20000" placeholder="${x && !x.nm && totale(x) ? totale(x) + ' dalla fonte' : 'Lascia vuoto se continua'}" value="${x?.nm || (x?.man && x.n) || ''}"></label>`}${letto({ k }) ? '' : `<label>Durata in minuti${unico(x || { k }) ? '' : ' di un episodio'}<input id="md" type="number" inputmode="numeric" min="0" max="1000" value="${x?.dur || ''}"></label>`}<button class="bu" data-a="foto" data-v="copertina">${fotoM ? 'Copertina scelta. Cambiala' : 'Scegli la copertina dalle foto'}</button><button class="bu a" data-a="salvamano">${x ? 'Salva' : 'Avanti'}</button><p id="esitoM" role="status" style="margin-top:10px"></p>`
+  }
+}
+let fotoM = null, pronta = null
+const TAB = { home: 'home', nov: 'home', piu: 'piu', mano: 'piu', io: 'io', liste: 'io', imp: 'io', chi: 'io', stat: 'io' }
+function disegna(y) {
+  const v = $('vi'), sc = y ?? v.scrollTop, f = document.activeElement, ff = f?.dataset?.a ? [f.dataset.a, f.dataset.id, f.dataset.v] : null
+  $('app').className = 'm-' + mondo
+  $('nav').innerHTML = [['home', 'Home'], ['piu', 'Aggiungi'], ['io', 'Profilo']].map(([k, n]) => `<button data-a="vai" data-v="${k}"${k === 'piu' ? ' class="piu0" aria-label="Aggiungi"' : ''}${TAB[R.p] === k ? ' aria-current="page"' : ''}>${ico(k)}${k === 'piu' ? '' : n}</button>`).join('')
+  const h = (SCH[R.p] || SCH.home)(); v.innerHTML = h; v.classList.toggle('lh', h.includes('te0')); v.scrollTop = sc; guarda(v); toast()
+  if (ff && !document.contains(f)) [...document.querySelectorAll(`[data-a="${ff[0]}"]`)].find(b => b.dataset.id === ff[1] && b.dataset.v === ff[2])?.focus({ preventScroll: true })
+  if (R.p === 'scheda') dopoScheda()
+}
+function toast() {
+  const t = $('app').querySelector('.to'); t?.remove(); if (fo) return
+  const h = avviso ? `<span>${e(avviso.testo)}</span>${avviso.solo ? '' : '<button data-a="annulla">Annulla</button>'}` : avvisoV ? '<span>C\'è una versione nuova.</span><button data-a="aggiorna">Aggiorna</button>' : ''
+  if (h) $('app').insertAdjacentHTML('beforeend', `<div class="to" role="status">${h}</div>`)
+}
+let tm = 0
+function via(ms = 6000) { clearTimeout(tm); const a = avviso; tm = setTimeout(() => { if (avviso === a) { avviso = null; toast() } }, ms) }
+function dico(testo) { avviso = { testo, solo: true }; toast(); via(5000) }
+function nonSalvato(err) { console.error(err); dico('Non salvato: ' + (err?.name === 'QuotaExceededError' ? 'la memoria del telefono è piena.' : 'riapri l\'app e riprova.')) }
+
+// ---- navigazione: ogni schermata e' un passo, cosi' funziona anche il tasto indietro di Android
+function vai(r) { history.replaceState({ ...R, y: $('vi').scrollTop }, ''); R = r; history.pushState(R, ''); disegna(0) }
+function tornaIndietro() { if (history.state?.b) return; if (history.state?.radice) { R = { p: 'home' }; history.replaceState({ ...R, radice: 1 }, ''); disegna(0) } else history.back() }
+addEventListener('popstate', ev => {
+  if (notaT) salvaNota()
+  const s = ev.state || { p: 'home' }; if (fo) { fo = null; foglio() }
+  const stesso = s.p === R.p && s.id === R.id; R = s; disegna(stesso ? undefined : s.y || 0)
+})
+
+// ---- scheda: note, trama, collegati
+let notaT = 0
+function salvaNota() { clearTimeout(notaT); notaT = 0; const n = $('nota'), x = T.get(n?.dataset.id); if (!x || (x.nota || '') === n.value) return; x.nota = n.value; M.dopoCopia++; scrivi({ put: [x], meta: true }).catch(nonSalvato) }
+async function dopoScheda() {
+  const id = R.id, x = T.get(id); if (!x) return
+  $('nota').dataset.id = id; $('nota').addEventListener('input', () => { clearTimeout(notaT); notaT = setTimeout(salvaNota, 500) }); $('nota').addEventListener('blur', salvaNota)
+  const t = $('trama'); if (t && t.scrollHeight > t.clientHeight + 4) $('tuttaT').hidden = false
+  let l = [], tit = 'Collegati'
+  try {
+    if (x.k === 'anime' && x.id[1] !== 'n') l = await collegatiAnime(x)
+    else if (x.k === 'serie' && x.tv && M.chiave) { tit = 'Le altre stagioni'; const v = await serieTv(x.tv[0]); l = stagioni(v).filter(s => s.s !== x.st).map(s => candidataStagione(x, v, s.s)) }
+  } catch { }
+  if (R.p !== 'scheda' || R.id !== id || !l.length || !$('colleg')) return
+  ricorda(l); $('colleg').innerHTML = `<h2>${tit}</h2>` + fila(l.map(y => { const z = T.get(y.id) || y; return tess(z, z.s ? NS[z.s] : [z.y || '', z.film ? 'film' : z.forma || ''].filter(Boolean).join(', ')) })); guarda($('colleg'))
+}
+const radiceS = x => 't' + x.tv[0]
+const candidataStagione = (x, v, s) => metti({ id: radiceS(x) + (s ? ':' + s : ''), k: 'serie', t: x.t, o: x.o, it: x.it, y: x.y, s: '', p: 0, v: 0, q: '', c: v.c || x.c, c2: v.c, tv: x.tv, trama: x.trama, tl: x.tl, ...(s ? { st: s } : {}) }, v, s)
+
+// ---- aggiungi
+const gruppi = { anime: cercaAnime, manga: cercaManga, fs: cercaTv, fumetti: cercaFumetti }
+const ERR = { rete: 'Non riesco a collegarmi. Controlla la connessione.', troppe: 'Troppe ricerche di fila: riprova fra un minuto.', chiave: 'TheTVDB non accetta la chiave. Controllala nelle impostazioni.', fonte: 'Questa fonte non risponde bene in questo momento.', manca: 'Questa fonte non risponde bene in questo momento.' }
+let ferma = null, tc = 0
+function cerca(subito) {
+  const q = C.q.trim(); clearTimeout(tc); ferma?.abort()
+  for (const k in gruppi) C[k] = q ? 'attesa' : null
+  aggiornaRis(); if (!q) return
+  const ac = ferma = new AbortController(), ok = k => l => { if (ac.signal.aborted) return; C[k] = Array.isArray(l) ? ricorda(l).map(x => x.id) : l; aggiornaRis() }
+  const fa = k => gruppi[k](q, ac.signal).then(ok(k), er => { if (er.tipo !== 'fermata') ok(k)({ er: er.tipo || 'fonte' }); if (!er.tipo) console.error(er) })
+  tc = setTimeout(() => { fa('anime') }, subito ? 0 : 120)
+  const t2 = setTimeout(() => { if (q.length < 2) { for (const k of ['manga', 'fs', 'fumetti']) ok(k)([]); return } for (const k of ['manga', 'fs', 'fumetti']) fa(k) }, subito ? 0 : 550)
+  ac.signal.addEventListener('abort', () => clearTimeout(t2))
+}
+function risultati() {
+  if (!C.q.trim()) return `<p class="m" style="margin-top:16px">Scrivi il titolo in italiano, inglese o giapponese, poi scegli dalla copertina.</p><button class="ln" data-a="vai" data-v="mano">Aggiungi a mano</button>`
+  const tutto = filtro === 'tutto', ks = tutto ? Object.keys(GR) : [filtro]
+  let vuoti = 0
+  const h = ks.map(k => {
+    const v = C[k], tit = tutto ? `<h2 class="h4n">${GR[k][0]}${Array.isArray(v) && v.length > 6 ? `<button class="ln" data-a="filtro" data-v="${k}" style="min-height:30px">Tutti</button>` : ''}</h2>` : '<div style="height:16px"></div>'
+    if (v === 'attesa' || v === null) return tit + '<p class="m">Cerco...</p>'
+    if (!Array.isArray(v)) {
+      if (v.er === 'ponte') return tutto ? '' : tit + '<p class="m">Per cercare i fumetti serve il passaggio, nelle impostazioni. Intanto puoi aggiungerli a mano.</p>'
+      if (v.er === 'senza') return tit + '<p class="m">Per film e serie TV serve la chiave TheTVDB.</p><button class="ln" data-a="vai" data-v="imp">Vai alle impostazioni</button>'
+      return tit + `<p class="m">${ERR[v.er] || ERR.fonte}</p><button class="ln" data-a="riprova">Riprova</button>`
+    }
+    if (!v.length) { vuoti++; return tutto ? '' : tit + '<p class="m">Nessun titolo con questo nome.</p>' }
+    const l = (tutto ? v.slice(0, 6) : v).map(scheda).filter(Boolean)
+    return tit + `<div class="gr">${l.map(x => { const m = T.get(x.id) || (x.k === 'serie' ? [...T.values()].find(z => z.k === 'serie' && z.tv?.[0] === x.tv[0]) : null); return tess(x, [x.y || '', k === 'fs' ? NK[x.k] : x.film ? 'film' : x.forma || x.paese || '', m ? NS[m.s] : ''].filter(Boolean).join(', ')).replace('data-a="scheda"', 'data-a="apri"') }).join('')}</div>`
+  }).join('')
+  return h + (tutto && vuoti === ks.length ? '<p class="m" style="margin-top:16px">Nessun titolo con questo nome.</p>' : '') + `<p class="m" style="margin:22px 0 0">Non lo trovi?</p><button class="ln" data-a="vai" data-v="mano">Aggiungilo a mano</button>`
+}
+function aggiornaRis() { const r = $('ris'); if (r) { r.innerHTML = risultati(); guarda(r) } }
+
+// ---- pannello del segnalibro: una bozza, si applica solo con Salva
+let fo = null, annoU = 'oggi'
+const maxi = x => unita(x) === 'ep' && totale(x) ? totale(x) : Math.max(totale(x), usciti(x) + 30, (x.p || 0) + 60, 150)
+function apri(x, s) {
+  const y = copia(x), nuovo = !T.has(x.id); y.v ||= 0; y.p ||= 0
+  fo = { x: y, nuovo, s: s || y.s || 'iniziare', p: y.p, v: y.v, q: y.s === 'completati' ? y.q || '' : null, scrivi: maxi(y) > 600, ult: y.s }
+  if (s === 'completati') fo.p = totale(y) || y.p
+  history.pushState({ ...R, b: 1 }, ''); $('app').querySelector('.to')?.remove(); foglio(true)
+  if (nuovo && y.k === 'serie' && y.tv) caricaStagioni()
+}
+async function caricaStagioni() {
+  const f = fo, x = f.x; f.att = 1; f.errS = 0; foglio()
+  try { const v = await serieTv(x.tv[0]); if (fo !== f) return; f.sv = v; f.sta = stagioni(v); f.base = copia(x); f.att = 0; if (f.sta.length) scegliStagione(x.st ?? (x.vuole && f.sta.some(s => s.s === x.vuole) ? x.vuole : f.sta.find(s => !T.has(radiceS(x) + ':' + s.s))?.s ?? f.sta[0].s)); foglio() } catch (er) { if (fo === f) { f.att = 0; f.errS = er.tipo || 'fonte'; foglio() } }
+}
+function scegliStagione(s) { const f = fo, y = candidataStagione(f.base, f.sv, s), g = T.get(y.id); f.x = g ? copia(g) : y; f.nuovo = !g; f.scelta = s; f.p = g ? g.p : 0; f.s = g ? g.s : f.s; f.v = g ? g.v : f.v; if (g?.s === 'completati') f.q = g.q; else if (f.s === 'completati') f.p = totale(y) || usciti(y); f.scrivi = maxi(f.x) > 600 }
+const dataScelta = () => fo.q ?? (annoU === 'oggi' ? giorno() : annoU)
+function foglio(fuoco) {
+  const v = $('app').querySelector('.ov'); if (!fo) { v?.remove(); for (const d of [$('vi'), $('nav')]) d.inert = false; toast(); return }
+  const { x, s, p } = fo, F = unico(x), A = new Date().getFullYear(), o = giorno(), q = dataScelta(), sc = v?.querySelector('.bc')?.scrollTop || 0
+  const sta = x.k === 'serie' && fo.nuovo !== undefined && fo.sta?.length ? `<h2 style="margin-top:0">Quale stagione?</h2><div class="pis">${fo.sta.map(z => `<button class="pi" data-a="f-sta" data-v="${z.s}" aria-pressed="${fo.scelta === z.s}">${z.s}${T.has(radiceS(x) + ':' + z.s) ? ' ✓' : ''}</button>`).join('')}<button class="pi" data-a="f-sta" data-v="0" aria-pressed="${fo.scelta === 0}">Tutta la serie</button></div><div style="height:16px"></div>` : fo.att ? '<p class="m">Carico le stagioni...</p>' : fo.errS ? `<p class="m">${ERR[fo.errS] || ERR.fonte} Le stagioni non si sono caricate.</p><button class="ln" data-a="f-ris">Riprova</button>` : ''
+  const un = x.k === 'manga' ? `<div class="pis wr" style="margin-top:14px;justify-content:center">${['cap', 'vol'].map(u => `<button class="pi" data-a="f-u" data-v="${u}" aria-pressed="${unita(x) === u}">${u === 'cap' ? 'Capitoli' : 'Volumi'}</button>`).join('')}</div>` : ''
+  const numero = F || s === 'completati' && totale(x) ? '' : `<div class="ro"><span>${uno(x)}</span>${fo.scrivi ? `<input class="nx" id="nx" type="number" inputmode="numeric" min="0" max="20000" value="${p}" aria-label="${uno(x)}">` : `<div class="wh" id="wh" tabindex="0" role="spinbutton" aria-label="${uno(x)}" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="${maxi(x)}">${Array.from({ length: maxi(x) + 1 }, (_, i) => `<button data-a="f-nu" data-v="${i}" tabindex="-1"${i === p ? ' class="x"' : ''}>${i}</button>`).join('')}</div>`}<span>${totale(x) ? 'di ' + totale(x) : usciti(x) ? usciti(x) + ' usciti' : ''}</span></div><div class="centro"><button class="ln" data-a="f-sc">${fo.scrivi ? 'Torna alla rotella' : 'Scrivi il numero'}</button></div>`
+  const anni = [A - 1, A - 2, A - 3, A - 4].map(String); if (q.length === 4 && !anni.includes(q)) anni.push(q)
+  const fin = s !== 'completati' ? '' : `<h2>${letto(x) ? 'Quando l\'hai finito?' : F ? 'Quando l\'hai visto?' : 'Quando l\'hai finito?'}</h2><div class="pis wr"><button class="pi" data-a="f-q" data-v="${o}" aria-pressed="${q === o}">Oggi</button><button class="pi" data-a="f-g" aria-pressed="${!!fo.giorno || q.length > 4 && q !== o}">${q.length > 4 && q !== o ? dataBreve(q) : 'Un giorno'}</button>${anni.map(a => `<button class="pi" data-a="f-q" data-v="${a}" aria-pressed="${q === a && !fo.giorno && !fo.altro}">${a}</button>`).join('')}<button class="pi" data-a="f-alt" aria-pressed="${!!fo.altro}">Altro anno</button><button class="pi" data-a="f-q" data-v="" aria-pressed="${q === '' && !fo.giorno && !fo.altro}">Non ricordo</button></div>${fo.giorno ? `<input id="fd" type="date" max="${o}" min="1950-01-01" value="${q.length > 4 ? q : ''}" aria-label="Giorno" style="margin-top:10px">` : ''}${fo.altro ? `<select id="fa" aria-label="Anno" style="margin-top:10px"><option value="">Scegli l'anno</option>${Array.from({ length: A - 1959 }, (_, i) => A - i).map(a => `<option${q === String(a) ? ' selected' : ''}>${a}</option>`).join('')}</select>` : ''}<h2>Che voto gli dai? <span>Puoi saltarlo</span></h2><div class="vt">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<button data-a="f-v" data-v="${n}" aria-pressed="${Math.floor(fo.v) === n}">${fo.v === n + .5 ? n + ',5' : n}</button>`).join('')}</div>${fo.v ? `<div class="centro"><button class="ln" data-a="f-m">${fo.v % 1 ? 'Togli il mezzo punto' : fo.v < 10 ? 'Aggiungi mezzo punto' : ''}</button></div>` : ''}`
+  const h = `<button data-a="f-ch" aria-label="Chiudi senza salvare"></button><div class="bs k-${x.k}" role="dialog" aria-modal="true" aria-label="${e(nome(x))}"><button class="gp" data-a="f-ch" aria-label="Chiudi"></button><div class="bh">${cop(x)}<span><strong>${e(x.t)}</strong><small>${e(sotto(x))}</small></span></div>${sta && !fo.sta ? sta : ''}<div class="sg${F ? ' tre' : ''}" role="group" aria-label="Stato">${Object.entries(NS).filter(a => !F || a[0] !== 'corso').map(([k, n]) => `<button data-a="f-s" data-v="${k}" aria-pressed="${k === s}">${n}</button>`).join('')}</div><div class="bc">${fo.sta ? '<div style="height:16px"></div>' + sta : ''}${un}${numero}${fin}</div><div class="bb2">${fo.nuovo ? '<button data-a="f-ch">Annulla</button>' : '<button data-a="f-ri">Rimuovi</button>'}<button data-a="f-ok"${fo.att ? ' disabled' : ''}>Salva</button></div></div>`
+  if (v) { v.innerHTML = h; v.querySelector('.bs').style.animation = 'none'; v.querySelector('.bc').scrollTop = sc } else $('app').insertAdjacentHTML('beforeend', `<div class="ov">${h}</div>`)
+  const O = $('app').querySelector('.ov'); guarda(O)
+  for (const d of [$('vi'), $('nav')]) d.inert = true
+  const w = $('wh'); if (w) {
+    w.scrollTop = p * 50; let t = 0
+    w.addEventListener('scroll', () => { const n = Math.min(maxi(fo?.x || x), Math.max(0, Math.round(w.scrollTop / 50))); if (!fo || $('wh') !== w) return; if (n !== fo.p) { w.querySelector('.x')?.classList.remove('x'); w.children[n]?.classList.add('x'); fo.p = n; w.setAttribute('aria-valuenow', n) } clearTimeout(t); t = setTimeout(() => { if (fo && $('wh') === w && regola()) statoNuovo() }, 180) }, { passive: true })
+    w.addEventListener('keydown', ev => { const k = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[ev.key]; if (k) { ev.preventDefault(); w.scrollTop = (fo.p + k) * 50 } })
+  }
+  $('nx')?.addEventListener('input', ev => { fo.p = Math.min(20000, Math.max(0, parseInt(ev.target.value) || 0)); if (regola()) statoNuovo() })
+  $('fd')?.addEventListener('change', ev => { if (ev.target.value && ev.target.value <= giorno()) { fo.q = ev.target.value; fo.giorno = 0; foglio() } })
+  $('fa')?.addEventListener('change', ev => { if (ev.target.value) { fo.q = ev.target.value; fo.altro = 0; foglio() } })
+  if (fuoco) O.querySelector('.sg [aria-pressed=true]').focus({ preventScroll: true })
+}
+// il numero trascina lo stato: dall'1 in poi e' In corso, all'ultimo e' Completato
+function regola() { const { x, s, p } = fo, t = totale(x), fin = t && (unita(x) !== 'ep' || !x.ep?.length || usciti(x) >= t); let n = s; if (n === 'iniziare' && p > 0) n = 'corso'; if (n === 'corso' && fin && p >= t) n = 'completati'; if (n === s) return false; fo.s = n; return true }
+function statoNuovo() { if (fo.s === 'completati') { if (totale(fo.x)) fo.p = totale(fo.x); foglio() } else for (const b of $('app').querySelectorAll('.ov [data-a="f-s"]')) b.setAttribute('aria-pressed', b.dataset.v === fo.s) }
+function chiudi() { fo = null; foglio(); if (history.state?.b) history.back(); else disegna() }
+function salva() {
+  const f = fo, prima = copia(T.get(f.x.id)), x = prima ? { ...copia(prima), ...copia({ u: f.x.u, px: f.x.px, nm: f.x.nm, nmx: f.x.nmx }) } : copia(f.x)
+  if (prima && !f.x.nm) delete x.nm; if (prima && !f.x.nmx) delete x.nmx
+  x.s = f.s; x.p = f.p; x.v = f.v || 0
+  if (x.s === 'completati') { x.q = dataScelta(); x.p = totale(x) || f.p; if (prima?.s !== 'completati') annoU = x.q === giorno() ? 'oggi' : x.q } else { x.q = ''; if (x.s === 'iniziare') x.p = 0; if (unico(x)) x.p = 0 }
+  if (x.pm != null && x.pm !== x.p) delete x.pm
+  const nuovo = !prima; if (nuovo) { x.uv = usciti(x); delete x.vuole; delete x.mini }
+  const det = x.s === 'corso' && !unico(x) && x.p ? `, ${uno(x).toLowerCase()} ${x.p}` : ''
+  cambia(prima, x, eventi(prima, x), `${nome(x)}: ${NS[x.s]}${det}`); via(); chiudi(); proteggi()
+  if (nuovo) { VISTI.delete(x.id); salvaCopertina(x); arricchisci(x).then(n => applica(x.id, n), () => { }).then(() => salvaCopertina(T.get(x.id) || {})) }
+  if (f.cop) scrivi({ cop: [[x.id, f.cop]] }).then(() => { dimentica(x.id); disegna() }, nonSalvato)
+}
+// dati arrivati dalla fonte: non toccano mai stato, numeri, voti e note
+function applica(id, n, zitto) {
+  const x = T.get(id); if (!x) return; n ||= {}
+  for (const k in n) if (n[k] !== undefined) x[k] = n[k]
+  x.agg = Date.now(); const nuove = novitaDi(x); if (nuove.length) M.novita = [...nuove, ...M.novita].slice(0, 100)
+  scrivi({ put: [x], meta: !!nuove.length }).catch(nonSalvato)
+  if (!zitto && !fo && !staScrivendo()) disegna()
+}
+const staScrivendo = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)
+let chiesto = false
+function proteggi() { if (!chiesto) { chiesto = true; navigator.storage?.persist?.().catch(() => { }) } }
+
+// ---- novità: confronta gli episodi usciti con l'ultima volta
+function novitaDi(x) {
+  const r = [], u = usciti(x), o = giorno()
+  if (x.uv == null) { x.uv = u } else if (u > x.uv) {
+    if (x.s === 'corso' && u > x.p) r.push({ id: x.id, t: nome(x), d: x.ep?.[u - 1] || o, x: u - x.uv === 1 ? `${uno(x)} ${u} disponibile` : `${u - x.uv} ${UNI[unita(x)][1]} nuovi` })
+    else if (x.s === 'iniziare' && !x.uv) r.push({ id: x.id, t: nome(x), d: x.ep?.[0] || o, x: 'È iniziato' })
+    x.uv = u
+  } else if (u < x.uv) x.uv = u
+  if (x.k === 'serie' && x.st && x.sm) { if (x.smv != null && x.sm > x.smv && x.s !== 'drop' && ![...T.values()].some(z => z.tv?.[0] === x.tv[0] && z.k === 'serie' && z.st > x.st)) r.push({ id: x.id, t: nome(x), d: o, x: `Stagione ${x.sm} disponibile`, st: x.sm }); x.smv = x.sm }
+  return r
+}
+function controllaDate() {
+  const put = [], n = []; for (const x of T.values()) { if (!x.ep) continue; const v = x.uv; n.push(...novitaDi(x)); if (x.uv !== v) put.push(x) }
+  if (n.length) M.novita = [...n, ...M.novita].slice(0, 100)
+  if (put.length) scrivi({ put, meta: true }).catch(nonSalvato)
+}
+const epCoerenti = x => { if (x.n && x.ep.length > x.n) x.ep = x.ep.slice(0, x.n) }
+// Un seguito nuovo degli anime completati o in corso, quando cambia l'elenco
+async function controllaSeguiti() {
+  const a = [...T.values()].filter(x => x.k === 'anime' && x.id[0] === 'a'); if (!a.length) return
+  const el = await elenco(), put = [], n = [], gia = new Set(M.novita.map(z => z.y))
+  for (const x of a) {
+    if (x.rv0 === el.v) continue; const i = el.pos.get(x.id.slice(1)); if (i === undefined) continue
+    const f = daElenco(i); x.rv0 = el.v; put.push(x)
+    for (const k of ['n', 'us', 'cont', 'att']) if (f[k]) x[k] = f[k]; else if (k === 'n') x.n = 0; else delete x[k]
+    if (!x.cont) delete x.ep; else if (x.ep) epCoerenti(x)
+    if (x.s !== 'completati' && x.s !== 'corso') { delete x.rv; continue }
+    const usciteR = el.a[i][14].map(k => el.pos.get(k)).filter(j => j !== undefined && [0, 1, 3].includes(el.a[j][4]) && el.a[j][6] < 2 && el.a[j][13] > 5).map(j => el.a[j][0])
+    if (x.rv) for (const k of usciteR) if (!x.rv.includes(k) && !T.has('a' + k) && !gia.has('a' + k)) { const y = daElenco(el.pos.get(k)); gia.add(y.id); n.push({ id: x.id, t: nome(x), d: giorno(), x: `È uscito ${y.t}`, y: y.id }) }
+    x.rv = usciteR
+  }
+  if (n.length) M.novita = [...n, ...M.novita].slice(0, 100)
+  if (put.length) await scrivi({ put, meta: !!n.length })
+  if (n.length && !fo && !staScrivendo()) disegna()
+}
+let giro = false
+async function aggiornaFonti() {
+  if (giro || !navigator.onLine) return; giro = true
+  try {
+    const ora = Date.now(), l = [...T.values()].filter(x => { const o = ogni(x); return o && ora - (x.agg || 0) > o * 36e5 && (x.k === 'manga' || M.chiave && x.tv) || !x.agg && x.k !== 'fumetti' && !x.man && (x.k === 'manga' || M.chiave && (x.tv || x.film)) }).sort((a, b) => (a.agg || 0) - (b.agg || 0)).slice(0, 60)
+    for (const x of l) { try { applica(x.id, await arricchisci(x, !!x.agg), true) } catch (er) { if (['rete', 'troppe', 'chiave', 'senza'].includes(er.tipo)) { if (er.tipo !== 'chiave') break } else if (T.has(x.id)) { x.agg = ora } } await new Promise(ok => setTimeout(ok, 350)) }
+    if (l.length && !fo && !staScrivendo() && ['home', 'nov', 'liste'].includes(R.p)) disegna()
+    // copertine che mancano ancora, per esempio dopo un ripristino
+    const ci = new Set(await prom(db.transaction('copertine').objectStore('copertine').getAllKeys())), m = [...T.values()].filter(x => x.c && !ci.has(x.id))
+    if (!avviso && !fo) { const or = [...ci].filter(k => !T.has(k)); if (or.length) { const t = db.transaction('copertine', 'readwrite'); for (const k of or) t.objectStore('copertine').delete(k); await fine(t) } }
+    for (let i = 0; i < m.length; i += 3) await Promise.all(m.slice(i, i + 3).map(salvaCopertina))
+    await controllaSeguiti()
+  } catch (er) { console.error(er) } finally { giro = false }
+}
+async function controllaVersione() { try { const v = await prendi('versione.json', { cache: 'no-store', attesa: 8000 }); if (v.app && v.app !== VERSIONE) { avvisoV = true; if (!avviso) toast() } if (EL && v.elenco && v.elenco !== EL.v) { EL = null; caricaEl = null } } catch { } }
+
+// ---- azioni
+function aggiungi1(x, n) {
+  const t = totale(x); if (n > 0 && t && x.p + n >= t && (unita(x) !== 'ep' || !x.ep?.length || usciti(x) >= t)) return apri(x, 'completati')
+  if (x.p + n < 0) return
+  const prima = copia(x), y = copia(x); y.p += n; delete y.pm
+  cambia(prima, y, eventi(prima, y), `${nome(y)}: ${uno(y).toLowerCase()} ${y.p}`); via(); proteggi(); disegna()
+}
+const AZ = {
+  vai(d) { if (d.v === R.p && !d.id) { $('vi').scrollTo({ top: 0, behavior: 'smooth' }); return } fotoM = null; if (d.v === 'mano') return vai({ p: 'mano', id: d.id, k: filtro === 'fs' ? 'film' : filtro === 'tutto' ? 'fumetti' : filtro, t: d.id ? '' : C.q.trim() }); vai({ p: d.v }); if (d.v === 'piu' && !C.q) $('cerca').focus() },
+  indietro: tornaIndietro, scheda(d) { vai({ p: 'scheda', id: d.id }) }, apri(d) { const x = scheda(d.id); if (x) apri(x) },
+  mondo(d) { mondo = d.v; if (!MO[mondo][1].includes(tipo)) tipo = MO[mondo][1][0]; disegna(R.p === 'liste' ? 0 : undefined) },
+  lista(d) { st = d.v; lente = false; cercaL = ''; const c = k => [...T.values()].filter(x => gruppo(x) === k && x.s === st).length, [a, b] = MO[mondo][1]; if (![a, b].includes(tipo) || !c(tipo)) tipo = c(a) || !c(b) ? a : b; vai({ p: 'liste' }) },
+  st(d) { st = d.v; disegna(0) }, tipo(d) { tipo = d.v; disegna(0) },
+  lente() { lente = !lente; cercaL = ''; disegna(0); if (lente) $('filtra').focus() },
+  piu1(d) { aggiungi1(T.get(d.id), 1) }, meno1(d) { aggiungi1(T.get(d.id), -1) },
+  async annulla() { const id = avviso?.id; clearTimeout(tm); annulla(); if (id && T.has(id)) salvaCopertina(T.get(id)); disegna() },
+  aggiorna() { location.reload() }, caso() { const l = [...T.values()].filter(x => x.s === 'iniziare' && x.id !== caso); caso = l.length ? l[Math.floor(Math.random() * l.length)].id : caso; if (!caso) return dico('Non hai niente in Da iniziare.'); disegna(); $('vi').scrollTop = $('vi').scrollHeight },
+  solo(d) { solo = d.v === 'n'; disegna() }, lette() { for (const n of M.novita) n.l = 1; salvaMeta(); disegna() },
+  novita(d) { const n = M.novita[d.i]; n.l = 1; salvaMeta(); const x = T.get(n.id); if (n.y) return elenco().then(el => { const i = el.pos.get(n.y.slice(1)); if (T.has(n.y)) vai({ p: 'scheda', id: n.y }); else if (i !== undefined) { disegna(); apri(ricorda([daElenco(i)])[0]) } }, () => dico(ERR.rete)); if (!x) { disegna(); return dico('Questo titolo non è più nella tua lista.') } if (n.st) { disegna(); return apri({ id: radiceS(x), k: 'serie', t: x.t, o: x.o, y: x.y, s: '', p: 0, v: 0, q: '', c: x.c, tv: x.tv, trama: x.trama, tl: x.tl, vuole: n.st }) } vai({ p: 'scheda', id: n.id }) },
+  pref(d) { const x = T.get(d.id); x.pref = x.pref ? 0 : 1; M.dopoCopia++; scrivi({ put: [x], meta: true }).catch(nonSalvato); disegna() },
+  inpari(d) { const x = T.get(d.id); if (x.pm === x.p && x.pm != null) delete x.pm; else x.pm = x.p; scrivi({ put: [x] }).catch(nonSalvato); disegna() },
+  trama() { $('trama').classList.add('tutta'); $('tuttaT').hidden = true },
+  filtro(d) { filtro = d.v; disegna() }, riprova() { cerca(true) }, anno(d) { annoS = d.v; disegna() },
+  async copia() {
+    // iPhone accetta la condivisione solo subito dopo il tocco: se la preparazione e' stata lunga, si ritenta con il file pronto
+    const f = pronta || new File([await faiCopia()], `segnalibro-${giorno()}.json`, { type: 'application/json' }); pronta = null; let ok = false
+    try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); ok = true } } catch (er) { if (er.name === 'AbortError') return dico('Copia annullata.'); if (er.name === 'NotAllowedError' && navigator.userActivation?.isActive === false) { pronta = f; setTimeout(() => pronta = null, 30000); return dico('La copia è pronta: tocca di nuovo Salva copia.') } }
+    if (!ok) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) }
+    M.copia = new Date().toISOString(); M.dopoCopia = 0; await salvaMeta(); disegna(); dico(ok ? 'Copia consegnata.' : 'Copia scaricata.')
+  },
+  ripristina() { $('file').click() },
+  async chiave() {
+    const k = $('chiave').value.trim(), o = $('esitoC'); if (!k) { o.textContent = 'Incolla prima la chiave.'; return } o.textContent = 'Provo la chiave...'
+    try { const g = await entra(k); M.chiave = k; M.gettone = g; await salvaMeta(); disegna(); $('esitoC').textContent = 'La chiave funziona.'; C.fs = null; if (C.q) cerca(true); aggiornaFonti() } catch (er) { o.textContent = er.tipo === 'rete' ? ERR.rete + ' La chiave non è stata salvata.' : 'TheTVDB non accetta questa chiave. Controlla di averla copiata tutta.' }
+  },
+  viachiave() { M.chiave = ''; M.gettone = ''; salvaMeta(); disegna(); $('esitoC').textContent = 'Chiave tolta da questo telefono.' },
+  async ponte() {
+    const u = $('ponte').value.trim().replace(/\/+$/, ''), o = $('esitoP'); if (!u) { M.ponte = ''; await salvaMeta(); o.textContent = 'Passaggio tolto.'; return } if (!/^https:\/\/[^\s/]+/.test(u)) { o.textContent = 'L\'indirizzo deve iniziare con https://'; return }
+    o.textContent = 'Provo...'; try { const r = await prendi(u + '/cerca?q=kobane%20calling', { attesa: 25000 }); if (!Array.isArray(r.results)) throw new Errore('fonte'); M.ponte = u; await salvaMeta(); disegna(); $('esitoP').textContent = 'Funziona: ora puoi cercare i fumetti.'; if (C.q) cerca(true) } catch { o.textContent = 'Non risponde come dovrebbe. Controlla l\'indirizzo.' }
+  },
+  foto(d) { const f = $('immagine'); f.dataset.per = d.v; f.click() }, viafoto(d) { leggiChi(); M[d.v] = ''; salvaMeta(); disegna() },
+  salvachi() { leggiChi(); salvaMeta(); tornaIndietro() },
+  manok(d) { const t = $('mt').value, y = $('my').value; R = { ...R, k: d.v, t }; history.replaceState(R, ''); disegna(); $('my').value = y },
+  async salvamano() {
+    const t = $('mt').value.trim(), n = i => { const v = parseInt($(i)?.value); return v > 0 && v <= 20000 ? v : 0 }, y = n('my'), x0 = R.id && T.get(R.id)
+    if (!t) { $('esitoM').textContent = 'Scrivi il titolo.'; return } if (y && (y < 1800 || y > 2100)) { $('esitoM').textContent = 'Controlla l\'anno.'; return }
+    if (x0) {
+      x0.t = t; x0.y = y || x0.y; if ($('mn')) { if (x0.man) { x0.n = n('mn'); if (x0.k === 'manga') x0.nm = x0.n } else if (n('mn')) x0.nm = n('mn'); else delete x0.nm } if ($('md') && n('md')) x0.dur = n('md'); if (fotoM) x0.mia = 1
+      M.dopoCopia++; await scrivi({ put: [x0], meta: true, cop: fotoM ? [[x0.id, fotoM]] : [] }).catch(nonSalvato); dimentica(x0.id); fotoM = null; dico('Corretto.'); return tornaIndietro()
+    }
+    const x = { id: 'n' + Date.now().toString(36), k: R.k, t, y, n: unico({ k: R.k }) ? 1 : n('mn'), s: '', p: 0, v: 0, q: '', man: 1, gen: [] }; if (n('md')) x.dur = n('md'); if (x.k === 'manga') { x.u = 'cap'; x.nt = {}; if (x.n) x.nm = x.n } if (fotoM) x.mia = 1
+    const c = fotoM; fotoM = null; ricorda([x]); apri(x); fo.cop = c; fo.mano = 1
+  },
+  // dentro il pannello
+  'f-ch': chiudi, 'f-ok'() { const m = fo.mano; salva(); if (m) addEventListener('popstate', () => tornaIndietro(), { once: true }) },
+  'f-ri'() { const x = T.get(fo.x.id); cambia(copia(x), null, [], `${nome(x)}: rimosso`); via(); const sch = R.p === 'scheda' && R.id === x.id; chiudi(); if (sch) addEventListener('popstate', () => tornaIndietro(), { once: true }) },
+  'f-nu'(d) { $('wh').scrollTo({ top: d.v * 50, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) },
+  'f-sc'() { fo.scrivi = !fo.scrivi; if (!fo.scrivi) fo.p = Math.min(fo.p, maxi(fo.x)); foglio(); if (fo.scrivi) { $('nx').focus(); $('nx').select() } },
+  'f-s'(d) { const t = totale(fo.x), v = fo.ult === 'completati' ? 0 : T.get(fo.x.id)?.p || 0; fo.s = d.v; if (d.v === 'completati') fo.p = t || fo.p || usciti(fo.x); else if (d.v === 'iniziare') fo.p = 0; else if (t && fo.p >= t) fo.p = v; foglio() },
+  'f-q'(d) { fo.q = d.v; fo.giorno = fo.altro = 0; foglio() }, 'f-g'() { fo.giorno = 1; fo.altro = 0; foglio(); $('fd').focus() }, 'f-alt'() { fo.altro = 1; fo.giorno = 0; foglio(); $('fa').focus() },
+  'f-v'(d) { fo.v = Math.floor(fo.v) === +d.v ? 0 : +d.v; foglio() }, 'f-m'() { fo.v = fo.v % 1 ? Math.floor(fo.v) : fo.v + .5; foglio() },
+  'f-u'(d) { const x = fo.x; if (unita(x) === d.v) return; const p = fo.p; fo.p = x.px || 0; x.px = p; x.u = d.v; if (x.nm) { const m = x.nm; if (x.nmx) x.nm = x.nmx; else delete x.nm; x.nmx = m } if (fo.s === 'completati') fo.p = totale(x) || fo.p; fo.scrivi = maxi(x) > 600; foglio() },
+  'f-sta'(d) { scegliStagione(+d.v); foglio() }, 'f-ris'() { caricaStagioni() }
+}
+function leggiChi() { if ($('nome')) { M.nome = $('nome').value.trim(); M.frase = $('frase').value.trim() } }
+$('app').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return
+  const d = { ...b.dataset }, r = AZ[d.a]?.(d); r?.catch?.(nonSalvato)
+  if (fo && d.a.startsWith('f-') && !document.contains(b)) [...$('app').querySelectorAll(`.ov [data-a="${d.a}"]`)].find(z => z.dataset.v === d.v)?.focus({ preventScroll: true })
+})
+$('app').addEventListener('input', ev => {
+  if (ev.target.id === 'cerca') { C.q = ev.target.value; cerca() }
+  if (ev.target.id === 'filtra') { cercaL = ev.target.value; const n = ev.target.selectionStart; disegna(0); const f = $('filtra'); f.focus(); f.setSelectionRange(n, n) }
+})
+addEventListener('keydown', ev => { if (ev.key === 'Escape' && fo) chiudi(); if (ev.key === 'Enter' && ev.target.id === 'cerca') ev.target.blur() })
+$('file').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
+  let c; try { c = controllaCopia(await f.text()) } catch (er) { return dico('Copia non valida: ' + (er instanceof SyntaxError ? 'il file non si legge.' : er.message + '.')) }
+  if (T.size) { $('app').insertAdjacentHTML('beforeend', `<div class="ov" id="conf"><button aria-label="Annulla"></button><div class="bs" role="alertdialog" aria-label="Conferma ripristino"><h1 style="margin:10px 0 10px">Sostituire le tue liste?</h1><p>Ora hai ${T.size} titoli. La copia${c.fatta ? ` del ${dataBreve(giorno(new Date(c.fatta)))}` : ''} ne ha ${c.titoli.length} e prende il loro posto.</p><div class="bb2"><button>Annulla</button><button id="sost">Sostituisci</button></div></div></div>`); const si = await new Promise(ok => $('conf').addEventListener('click', z => { z.stopPropagation(); const b = z.target.closest('button'); if (b) ok(b.id === 'sost') })); $('conf').remove(); if (!si) return }
+  try { await ripristina(c); for (const id of [...URLS.keys()]) dimentica(id); inCorso.clear(); disegna(0); dico(`Ripristinati ${T.size} titoli.`); via(); aggiornaFonti() } catch (er) { nonSalvato(er) }
+})
+$('immagine').addEventListener('change', async ev => {
+  const f = ev.target.files[0], per = ev.target.dataset.per; ev.target.value = ''; if (!f) return
+  try {
+    const c = await piccola(f, per === 'sfondo' ? 900 : per === 'ritratto' ? 300 : 400)
+    if (per === 'copertina') { fotoM = c; for (const b of $('vi').querySelectorAll('[data-a="foto"]')) b.textContent = 'Copertina scelta. Cambiala' } else { leggiChi(); M[per] = await inTesto(c); await salvaMeta(); disegna() }
+  } catch { dico('Non riesco a leggere questa immagine.') }
+})
+canale && (canale.onmessage = async () => { if (fo || staScrivendo()) return; await leggiTutto(); disegna() })
+addEventListener('pagehide', () => { if (notaT) salvaNota() })
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (notaT) salvaNota() } else { controllaDate(); if (!fo && !staScrivendo()) disegna(); controllaVersione(); aggiornaFonti() } })
+// con la tastiera aperta l'app si accorcia, così Salva resta visibile
+self.visualViewport?.addEventListener('resize', () => { const v = visualViewport, t = v.scale < 1.05 && innerHeight - v.height > 120; $('app').style.height = t ? v.height + 'px' : ''; if (t) scrollTo(0, 0) })
+addEventListener('online', () => { aggiornaFonti(); if (C.q && R.p === 'piu') cerca(true) })
+
+;(async () => {
+  try { db = await apriDb(); await leggiTutto() } catch (er) { console.error(er); $('vi').innerHTML = '<h1>Non riesco ad aprire i dati</h1><p class="m" style="margin-top:12px">La memoria del browser non è disponibile. Se stai navigando in privato, apri l\'app dall\'icona sulla Home.</p>'; return }
+  ultimoI = D.reduce((m, v) => Math.max(m, v.i), 0); controllaDate()
+  history.replaceState({ p: 'home', radice: 1 }, ''); R = history.state; disegna(0)
+  if (T.size) proteggi()
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(er => console.warn('uso senza rete non disponibile', er))
+  controllaVersione(); setTimeout(() => { elenco().catch(() => { }).then(aggiornaFonti) }, 1200)
+})()
+
+}</script></body></html>
