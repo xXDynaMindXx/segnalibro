@@ -173,7 +173,7 @@ const candidataStagione = (x, v, s) => metti({ id: radiceS(x) + (s ? ':' + s : '
 
 // ---- aggiungi
 const gruppi = { anime: cercaAnime, manga: cercaManga, fs: cercaTv, ...(PONTE ? { fumetti: cercaFumetti } : {}) }
-const ERR = { rete: 'Non riesco a collegarmi. Controlla la connessione.', troppe: 'Troppe ricerche di fila: riprova fra un minuto.', chiave: 'TheTVDB non accetta la chiave. Controllala nelle impostazioni.', fonte: 'Questa fonte non risponde bene in questo momento.', manca: 'Questa fonte non risponde bene in questo momento.' }
+const ERR = { rete: 'Non riesco a collegarmi. Controlla la connessione.', troppe: 'Troppe ricerche di fila: riprova fra un paio di minuti.', chiave: 'TheTVDB non accetta la chiave. Controllala nelle impostazioni.', fonte: 'Questa fonte non risponde bene in questo momento.', manca: 'Questa fonte non risponde bene in questo momento.' }
 let ferma = null, tc = 0
 // i fumetti si cercano solo dal loro filtro: il sito accetta poche richieste e ogni ricerca ne usa varie
 function cercaF() {

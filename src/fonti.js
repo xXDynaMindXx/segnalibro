@@ -142,7 +142,10 @@ const PAESI = { it: 'Italia', us: 'Stati Uniti', fr: 'Francia', gb: 'Regno Unito
 const PONTE = 'https://segnalibro.segnalibro-app.workers.dev'        // indirizzo del Worker di ponte/worker.js; vuoto = fumetti solo a mano
 const attivoF = () => !!(PONTE && M.codice)
 // il codice impedisce agli estranei di consumare le poche richieste concesse dal sito dei fumetti
-const daPonte = (p, o = {}) => prendi(PONTE + p, { attesa: 25000, ...o, headers: { 'X-Codice': o.codice || M.codice } }).catch(er => { if (er.tipo === 'chiave') throw new Errore('codice'); throw er })
+// il sito dei fumetti si ferma per un po' oltre una quarantina di domande al minuto: qui si contano quelle dell'ultimo minuto
+const domande = []; let pausaF = 0
+const segna = () => { domande.push(Date.now()) }, ultime = () => { while (domande.length && Date.now() - domande[0] > 6e4) domande.shift(); return domande.length }
+const daPonte = (p, o = {}) => { segna(); return prendi(PONTE + p, { attesa: 25000, ...o, headers: { 'X-Codice': o.codice || M.codice } }).catch(er => { if (er.tipo === 'troppe') pausaF = Date.now() + 12e4; if (er.tipo === 'chiave') throw new Errore('codice'); throw er }) }
 const ART = /^(il|lo|la|l|i|gli|le|the|a|an|un|uno|una|les|el|los|las|der|die|das|de|het|o|os|as) /
 const ordine = s => norm(String(s).replace(/['’]/g, ' ')).replace(ART, '')
 const SER = new Map()
@@ -175,21 +178,27 @@ async function cercaFumetti(q, signal) {
   return [...visti.values()].sort((a, b) => b[0] - a[0] || a[1].y - b[1].y).slice(0, 60).map(a => a[1])
 }
 // la copertina sta negli albi: si chiede solo per i risultati che si vedono
-const ALB = new Map(), codaF = []; let inCoda = 0
-const turno = () => inCoda < 3 ? (inCoda++, null) : new Promise(ok => codaF.push(ok)), libera = () => { const f = codaF.shift(); if (f) f(); else inCoda-- }
-// la prima copertina di una serie, gia' scaricata. Tre alla volta: se le domande arrivano a raffica il sito si ferma per qualche minuto
+const ALB = new Map(); let inCoda = 0
+// la prima copertina di una serie, gia' scaricata. Le anteprime (con vale) vanno tre alla volta e aspettano se le domande sono troppe,
+// cosi' resta sempre posto per cercare; quella di un titolo appena aggiunto passa subito
 function copertinaF(x, vale) {
-  const m = ALB.get(x.id); if (m) return m
+  const m = ALB.get(x.id); if (m) { if (!vale) m.presto = true; return m }
+  const s = { presto: !vale }
   const r = (async () => {
-    await turno()
-    try {
-      if (vale && !vale()) throw new Errore('fermata')
-      const r = await fetch(PONTE + '/cop?series=' + x.id.slice(1), { headers: { 'X-Codice': M.codice }, signal: AbortSignal.timeout?.(20000) })
-      if (r.status === 404) return null; if (!r.ok) throw new Errore(r.status === 429 ? 'troppe' : 'fonte')
-      const b = await r.blob(); return { b, u: URL.createObjectURL(b), c: r.headers.get('X-Copertina') || '' }
-    } finally { libera() }
+    for (;;) {
+      while (!s.r?.presto && !s.presto && (inCoda > 2 || ultime() >= 26 || Date.now() < pausaF)) { if (!vale()) throw new Errore('fermata'); await new Promise(ok => setTimeout(ok, 200)) }
+      if (vale && !s.r?.presto && !vale()) throw new Errore('fermata')
+      inCoda++; segna()
+      try {
+        const r = await fetch(PONTE + '/cop?series=' + x.id.slice(1), { headers: { 'X-Codice': M.codice }, signal: AbortSignal.timeout?.(20000) })
+        if (r.status === 404) return null
+        if (r.status === 429) { pausaF = Date.now() + 12e4; if (s.presto || s.r?.presto) throw new Errore('troppe'); continue }
+        if (!r.ok) throw new Errore('fonte')
+        const b = await r.blob(); return { b, u: URL.createObjectURL(b), c: r.headers.get('X-Copertina') || '' }
+      } finally { inCoda-- }
+    }
   })()
-  ALB.set(x.id, r); r.catch(() => ALB.delete(x.id))
+  s.r = r; ALB.set(x.id, r); r.catch(() => ALB.delete(x.id))
   if (ALB.size > 90) { const [k, v] = ALB.entries().next().value; ALB.delete(k); v.then(z => z && setTimeout(() => URL.revokeObjectURL(z.u), 5000), () => { }) }
   return r
 }
