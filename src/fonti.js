@@ -243,8 +243,7 @@ async function piccola(blob, lato = 400) {
     const i = new Image(); i.src = u; await i.decode()
     const w = Math.min(lato, i.naturalWidth), h = Math.round(i.naturalHeight * w / i.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h
     c.getContext('2d').drawImage(i, 0, 0, w, h)
-    const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82)); if (!b) throw new Error('immagine')
-    return { t: 'image/jpeg', b: await b.arrayBuffer() }
+    return daTesto(c.toDataURL('image/jpeg', .82))        // toBlob a schermo fermo puo' restare in attesa
   } finally { URL.revokeObjectURL(u) }
 }
 async function scaricaCopertina(x) {

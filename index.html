@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-96esgzDDUeoLFbcDIeHXe1hOgGLk4koCA5Xoprxs0q8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9vjCCB3zsJYYcvl0+qVxIopJolhwDpKDaF5XJSeOlVc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#16181d">
@@ -85,6 +85,8 @@ label{display:block;margin:0 0 14px;color:var(--m);font-weight:500;font-size:15p
 .nx{height:64px;text-align:center;font:700 32px var(--tit);padding:0}
 .vt{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.vt button{min-height:46px;border-radius:14px;background:var(--s);font-size:18px}.vt button[aria-pressed=true]{background:var(--a);color:var(--on)}
 .bb2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;flex:none}.bb2 button{min-height:54px;border-radius:27px;background:var(--s);font-size:18px}.bb2 button:last-child{background:var(--a);color:var(--on)}
+.rq{position:relative;overflow:hidden;touch-action:none;cursor:grab;background:var(--s);margin:0 auto}.rq canvas{width:100%;height:100%;display:block;pointer-events:none}.rq.ritratto{width:min(260px,70vw);aspect-ratio:1;border-radius:50%}.rq.sfondo{margin:0 -18px;height:calc(128px + env(safe-area-inset-top))}
+.zo{margin:14px 0 0}.zo input{appearance:auto;-webkit-appearance:auto;accent-color:var(--a);background:none;border:0;padding:0;margin:0;min-height:44px}
 .cr{font-size:15px;color:var(--m)}.cr li{margin:8px 0}.cr ul{padding-left:20px;margin:0}
 @media(prefers-reduced-motion:reduce){.bs{animation:none}}
 </style>
@@ -490,8 +492,7 @@ async function piccola(blob, lato = 400) {
     const i = new Image(); i.src = u; await i.decode()
     const w = Math.min(lato, i.naturalWidth), h = Math.round(i.naturalHeight * w / i.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h
     c.getContext('2d').drawImage(i, 0, 0, w, h)
-    const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82)); if (!b) throw new Error('immagine')
-    return { t: 'image/jpeg', b: await b.arrayBuffer() }
+    return daTesto(c.toDataURL('image/jpeg', .82))        // toBlob a schermo fermo puo' restare in attesa
   } finally { URL.revokeObjectURL(u) }
 }
 async function scaricaCopertina(x) {
@@ -513,7 +514,7 @@ const virg = n => String(n).replace('.', ',')
 const IC = { home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z', ind: 'M20 12H5M11 5l-7 7 7 7', len: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21', piu: 'M12 4v16M4 12h16', nov: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', io: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-5 4-7 8-7s8 2 8 7', cuore: 'M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.700-9 11.700z', imp: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5' }
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`
 const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5-7 5z"/></svg>'
-const VERSIONE = '1.1.4'
+const VERSIONE = '1.2.0'
 
 let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false
 const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
@@ -656,7 +657,7 @@ function nonSalvato(err) { console.error(err); dico('Non salvato: ' + (err?.name
 function vai(r) { history.replaceState({ ...R, y: $('vi').scrollTop }, ''); R = r; history.pushState(R, ''); disegna(0) }
 function tornaIndietro() { if (history.state?.b) return; if (history.state?.radice) { R = { p: 'home' }; history.replaceState({ ...R, radice: 1 }, ''); disegna(0) } else history.back() }
 addEventListener('popstate', ev => {
-  if (notaT) salvaNota()
+  if (notaT) salvaNota(); chiudiR?.()
   const s = ev.state || { p: 'home' }; if (fo) { fo = null; foglio() }
   const stesso = s.p === R.p && s.id === R.id; R = s; disegna(stesso ? undefined : s.y || 0)
 })
@@ -915,18 +916,47 @@ $('app').addEventListener('input', ev => {
   if (ev.target.id === 'cerca') { C.q = ev.target.value; cerca() }
   if (ev.target.id === 'filtra') { cercaL = ev.target.value; const n = ev.target.selectionStart; disegna(0); const f = $('filtra'); f.focus(); f.setSelectionRange(n, n) }
 })
-addEventListener('keydown', ev => { if (ev.key === 'Escape' && fo) chiudi(); if (ev.key === 'Enter' && ev.target.id === 'cerca') ev.target.blur() })
+addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (chiudiR) chiudiR(); else if (fo) chiudi() } if (ev.key === 'Enter' && ev.target.id === 'cerca') ev.target.blur() })
 $('file').addEventListener('change', async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
   let c; try { c = controllaCopia(await f.text()) } catch (er) { return dico('Copia non valida: ' + (er instanceof SyntaxError ? 'il file non si legge.' : er.message + '.')) }
   if (T.size) { $('app').insertAdjacentHTML('beforeend', `<div class="ov" id="conf"><button aria-label="Annulla"></button><div class="bs" role="alertdialog" aria-label="Conferma ripristino"><h1 style="margin:10px 0 10px">Sostituire le tue liste?</h1><p>Ora hai ${T.size} titoli. La copia${c.fatta ? ` del ${dataBreve(giorno(new Date(c.fatta)))}` : ''} ne ha ${c.titoli.length} e prende il loro posto.</p><div class="bb2"><button>Annulla</button><button id="sost">Sostituisci</button></div></div></div>`); const si = await new Promise(ok => $('conf').addEventListener('click', z => { z.stopPropagation(); const b = z.target.closest('button'); if (b) ok(b.id === 'sost') })); $('conf').remove(); if (!si) return }
   try { await ripristina(c); for (const id of [...URLS.keys()]) dimentica(id); inCorso.clear(); disegna(0); dico(`Ripristinati ${T.size} titoli.`); via(); aggiornaFonti() } catch (er) { nonSalvato(er) }
 })
+// foto e sfondo: si sposta con un dito, si ingrandisce con due o con la barra. Piu' piccola del riquadro, intorno resta la stessa foto sfocata
+let chiudiR = null
+async function ritaglio(file, per) {
+  const g = await piccola(file, 2000), u = URL.createObjectURL(new Blob([g.b], { type: g.t })), i = new Image(); i.src = u; i.alt = ''; i.draggable = false
+  try {
+    await i.decode(); chiudiR?.(); leggiChi()
+    const tondo = per === 'ritratto', v = document.createElement('div'); v.className = 'ov'; v.id = 'rit'
+    v.innerHTML = `<div class="bs" role="dialog" aria-modal="true" aria-label="${tondo ? 'Sistema la foto' : 'Sistema lo sfondo'}"><h1 style="margin:10px 0 6px">${tondo ? 'Sistema la foto' : 'Sistema lo sfondo'}</h1><p class="m">Trascina per spostarla. Con due dita o con la barra la rimpicciolisci e la ingrandisci.</p><div class="rq ${per}"><canvas></canvas></div><label class="zo">Grandezza<input type="range" min="0" max="100" step="0.5"></label><div class="bb2" style="margin-top:6px"><button>Annulla</button><button>Usa questa</button></div></div>`
+    $('app').append(v); for (const d of [$('vi'), $('nav')]) d.inert = true
+    const q = v.querySelector('.rq'), b = v.querySelector('input'), [no, si] = v.querySelectorAll('.bb2 button'), W = q.clientWidth, H = q.clientHeight, w = i.naturalWidth, h = i.naturalHeight
+    const pieno = Math.max(W / w, H / h), min = Math.min(W / w, H / h), max = pieno * 4, fra = (x, a, z) => Math.min(z, Math.max(a, x)); let z = pieno, x = 0, y = 0
+    // lo sfondo sfocato: la foto ridotta a pochi punti e ringrandita
+    const velo = document.createElement('canvas'); velo.width = 16; velo.height = Math.max(2, Math.round(16 * H / W)); { const k = Math.max(velo.width / w, velo.height / h); velo.getContext('2d').drawImage(i, (velo.width - w * k) / 2, (velo.height - h * k) / 2, w * k, h * k) }
+    const dipingi = (c, k) => { c.width = Math.round(W * k); c.height = Math.round(H * k); const t = c.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(velo, 0, 0, c.width, c.height); t.fillStyle = '#0005'; t.fillRect(0, 0, c.width, c.height); t.drawImage(i, (W / 2 + x - w * z / 2) * k, (H / 2 + y - h * z / 2) * k, w * z * k, h * z * k) }
+    const tela = q.querySelector('canvas'); let att = 0
+    const mostra = () => { const a = Math.abs(w * z - W) / 2, o = Math.abs(h * z - H) / 2; x = fra(x, -a, a); y = fra(y, -o, o); b.value = Math.log(z / min) / Math.log(max / min) * 100; att ||= requestAnimationFrame(() => { att = 0; dipingi(tela, Math.min(2, devicePixelRatio || 1)) }) }
+    const scala = (n, mx = 0, my = 0) => { n = fra(n, min, max); x = mx + (x - mx) * n / z; y = my + (y - my) * n / z; z = n; mostra() }
+    const dita = new Map(), medio = () => { const l = [...dita.values()], r = q.getBoundingClientRect(); return { x: l.reduce((s, p) => s + p[0], 0) / l.length - r.left - W / 2, y: l.reduce((s, p) => s + p[1], 0) / l.length - r.top - H / 2, d: l.length > 1 ? Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) : 0 } }
+    q.addEventListener('pointerdown', ev => { if (dita.size < 2) { dita.set(ev.pointerId, [ev.clientX, ev.clientY]); q.setPointerCapture(ev.pointerId) } })
+    q.addEventListener('pointermove', ev => { if (!dita.has(ev.pointerId)) return; const a = medio(); dita.set(ev.pointerId, [ev.clientX, ev.clientY]); const n = medio(); x += n.x - a.x; y += n.y - a.y; if (a.d && n.d) scala(z * n.d / a.d, n.x, n.y); else mostra() })
+    for (const t of ['pointerup', 'pointercancel']) q.addEventListener(t, ev => dita.delete(ev.pointerId))
+    q.addEventListener('wheel', ev => { ev.preventDefault(); scala(z * Math.exp(-ev.deltaY / 500)) }, { passive: false })
+    b.addEventListener('input', () => scala(min * (max / min) ** (b.value / 100))); mostra(); si.focus({ preventScroll: true })
+    const ok = await new Promise(f => { chiudiR = () => f(false); no.onclick = () => f(false); si.onclick = () => f(true) })
+    if (!ok) return null
+    const c = document.createElement('canvas'); dipingi(c, (tondo ? 400 : 1200) / W)
+    return c.toDataURL('image/jpeg', .85)        // toBlob a schermo fermo puo' restare in attesa
+  } finally { chiudiR = null; $('rit')?.remove(); if (!fo) for (const d of [$('vi'), $('nav')]) d.inert = false; URL.revokeObjectURL(u) }
+}
 $('immagine').addEventListener('change', async ev => {
   const f = ev.target.files[0], per = ev.target.dataset.per; ev.target.value = ''; if (!f) return
   try {
-    const c = await piccola(f, per === 'sfondo' ? 900 : per === 'ritratto' ? 300 : 400)
-    if (per === 'copertina') { fotoM = c; for (const b of $('vi').querySelectorAll('[data-a="foto"]')) b.textContent = 'Copertina scelta. Cambiala' } else { leggiChi(); M[per] = await inTesto(c); await salvaMeta(); disegna() }
+    const c = per === 'copertina' ? await piccola(f) : await ritaglio(f, per); if (!c) return
+    if (per === 'copertina') { fotoM = c; for (const b of $('vi').querySelectorAll('[data-a="foto"]')) b.textContent = 'Copertina scelta. Cambiala' } else { M[per] = c; await salvaMeta(); disegna() }
   } catch { dico('Non riesco a leggere questa immagine.') }
 })
 canale && (canale.onmessage = async () => { if (fo || staScrivendo()) return; await leggiTutto(); disegna() })

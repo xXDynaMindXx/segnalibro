@@ -148,7 +148,7 @@ function nonSalvato(err) { console.error(err); dico('Non salvato: ' + (err?.name
 function vai(r) { history.replaceState({ ...R, y: $('vi').scrollTop }, ''); R = r; history.pushState(R, ''); disegna(0) }
 function tornaIndietro() { if (history.state?.b) return; if (history.state?.radice) { R = { p: 'home' }; history.replaceState({ ...R, radice: 1 }, ''); disegna(0) } else history.back() }
 addEventListener('popstate', ev => {
-  if (notaT) salvaNota()
+  if (notaT) salvaNota(); chiudiR?.()
   const s = ev.state || { p: 'home' }; if (fo) { fo = null; foglio() }
   const stesso = s.p === R.p && s.id === R.id; R = s; disegna(stesso ? undefined : s.y || 0)
 })
@@ -407,18 +407,47 @@ $('app').addEventListener('input', ev => {
   if (ev.target.id === 'cerca') { C.q = ev.target.value; cerca() }
   if (ev.target.id === 'filtra') { cercaL = ev.target.value; const n = ev.target.selectionStart; disegna(0); const f = $('filtra'); f.focus(); f.setSelectionRange(n, n) }
 })
-addEventListener('keydown', ev => { if (ev.key === 'Escape' && fo) chiudi(); if (ev.key === 'Enter' && ev.target.id === 'cerca') ev.target.blur() })
+addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (chiudiR) chiudiR(); else if (fo) chiudi() } if (ev.key === 'Enter' && ev.target.id === 'cerca') ev.target.blur() })
 $('file').addEventListener('change', async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
   let c; try { c = controllaCopia(await f.text()) } catch (er) { return dico('Copia non valida: ' + (er instanceof SyntaxError ? 'il file non si legge.' : er.message + '.')) }
   if (T.size) { $('app').insertAdjacentHTML('beforeend', `<div class="ov" id="conf"><button aria-label="Annulla"></button><div class="bs" role="alertdialog" aria-label="Conferma ripristino"><h1 style="margin:10px 0 10px">Sostituire le tue liste?</h1><p>Ora hai ${T.size} titoli. La copia${c.fatta ? ` del ${dataBreve(giorno(new Date(c.fatta)))}` : ''} ne ha ${c.titoli.length} e prende il loro posto.</p><div class="bb2"><button>Annulla</button><button id="sost">Sostituisci</button></div></div></div>`); const si = await new Promise(ok => $('conf').addEventListener('click', z => { z.stopPropagation(); const b = z.target.closest('button'); if (b) ok(b.id === 'sost') })); $('conf').remove(); if (!si) return }
   try { await ripristina(c); for (const id of [...URLS.keys()]) dimentica(id); inCorso.clear(); disegna(0); dico(`Ripristinati ${T.size} titoli.`); via(); aggiornaFonti() } catch (er) { nonSalvato(er) }
 })
+// foto e sfondo: si sposta con un dito, si ingrandisce con due o con la barra. Piu' piccola del riquadro, intorno resta la stessa foto sfocata
+let chiudiR = null
+async function ritaglio(file, per) {
+  const g = await piccola(file, 2000), u = URL.createObjectURL(new Blob([g.b], { type: g.t })), i = new Image(); i.src = u; i.alt = ''; i.draggable = false
+  try {
+    await i.decode(); chiudiR?.(); leggiChi()
+    const tondo = per === 'ritratto', v = document.createElement('div'); v.className = 'ov'; v.id = 'rit'
+    v.innerHTML = `<div class="bs" role="dialog" aria-modal="true" aria-label="${tondo ? 'Sistema la foto' : 'Sistema lo sfondo'}"><h1 style="margin:10px 0 6px">${tondo ? 'Sistema la foto' : 'Sistema lo sfondo'}</h1><p class="m">Trascina per spostarla. Con due dita o con la barra la rimpicciolisci e la ingrandisci.</p><div class="rq ${per}"><canvas></canvas></div><label class="zo">Grandezza<input type="range" min="0" max="100" step="0.5"></label><div class="bb2" style="margin-top:6px"><button>Annulla</button><button>Usa questa</button></div></div>`
+    $('app').append(v); for (const d of [$('vi'), $('nav')]) d.inert = true
+    const q = v.querySelector('.rq'), b = v.querySelector('input'), [no, si] = v.querySelectorAll('.bb2 button'), W = q.clientWidth, H = q.clientHeight, w = i.naturalWidth, h = i.naturalHeight
+    const pieno = Math.max(W / w, H / h), min = Math.min(W / w, H / h), max = pieno * 4, fra = (x, a, z) => Math.min(z, Math.max(a, x)); let z = pieno, x = 0, y = 0
+    // lo sfondo sfocato: la foto ridotta a pochi punti e ringrandita
+    const velo = document.createElement('canvas'); velo.width = 16; velo.height = Math.max(2, Math.round(16 * H / W)); { const k = Math.max(velo.width / w, velo.height / h); velo.getContext('2d').drawImage(i, (velo.width - w * k) / 2, (velo.height - h * k) / 2, w * k, h * k) }
+    const dipingi = (c, k) => { c.width = Math.round(W * k); c.height = Math.round(H * k); const t = c.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(velo, 0, 0, c.width, c.height); t.fillStyle = '#0005'; t.fillRect(0, 0, c.width, c.height); t.drawImage(i, (W / 2 + x - w * z / 2) * k, (H / 2 + y - h * z / 2) * k, w * z * k, h * z * k) }
+    const tela = q.querySelector('canvas'); let att = 0
+    const mostra = () => { const a = Math.abs(w * z - W) / 2, o = Math.abs(h * z - H) / 2; x = fra(x, -a, a); y = fra(y, -o, o); b.value = Math.log(z / min) / Math.log(max / min) * 100; att ||= requestAnimationFrame(() => { att = 0; dipingi(tela, Math.min(2, devicePixelRatio || 1)) }) }
+    const scala = (n, mx = 0, my = 0) => { n = fra(n, min, max); x = mx + (x - mx) * n / z; y = my + (y - my) * n / z; z = n; mostra() }
+    const dita = new Map(), medio = () => { const l = [...dita.values()], r = q.getBoundingClientRect(); return { x: l.reduce((s, p) => s + p[0], 0) / l.length - r.left - W / 2, y: l.reduce((s, p) => s + p[1], 0) / l.length - r.top - H / 2, d: l.length > 1 ? Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) : 0 } }
+    q.addEventListener('pointerdown', ev => { if (dita.size < 2) { dita.set(ev.pointerId, [ev.clientX, ev.clientY]); q.setPointerCapture(ev.pointerId) } })
+    q.addEventListener('pointermove', ev => { if (!dita.has(ev.pointerId)) return; const a = medio(); dita.set(ev.pointerId, [ev.clientX, ev.clientY]); const n = medio(); x += n.x - a.x; y += n.y - a.y; if (a.d && n.d) scala(z * n.d / a.d, n.x, n.y); else mostra() })
+    for (const t of ['pointerup', 'pointercancel']) q.addEventListener(t, ev => dita.delete(ev.pointerId))
+    q.addEventListener('wheel', ev => { ev.preventDefault(); scala(z * Math.exp(-ev.deltaY / 500)) }, { passive: false })
+    b.addEventListener('input', () => scala(min * (max / min) ** (b.value / 100))); mostra(); si.focus({ preventScroll: true })
+    const ok = await new Promise(f => { chiudiR = () => f(false); no.onclick = () => f(false); si.onclick = () => f(true) })
+    if (!ok) return null
+    const c = document.createElement('canvas'); dipingi(c, (tondo ? 400 : 1200) / W)
+    return c.toDataURL('image/jpeg', .85)        // toBlob a schermo fermo puo' restare in attesa
+  } finally { chiudiR = null; $('rit')?.remove(); if (!fo) for (const d of [$('vi'), $('nav')]) d.inert = false; URL.revokeObjectURL(u) }
+}
 $('immagine').addEventListener('change', async ev => {
   const f = ev.target.files[0], per = ev.target.dataset.per; ev.target.value = ''; if (!f) return
   try {
-    const c = await piccola(f, per === 'sfondo' ? 900 : per === 'ritratto' ? 300 : 400)
-    if (per === 'copertina') { fotoM = c; for (const b of $('vi').querySelectorAll('[data-a="foto"]')) b.textContent = 'Copertina scelta. Cambiala' } else { leggiChi(); M[per] = await inTesto(c); await salvaMeta(); disegna() }
+    const c = per === 'copertina' ? await piccola(f) : await ritaglio(f, per); if (!c) return
+    if (per === 'copertina') { fotoM = c; for (const b of $('vi').querySelectorAll('[data-a="foto"]')) b.textContent = 'Copertina scelta. Cambiala' } else { M[per] = c; await salvaMeta(); disegna() }
   } catch { dico('Non riesco a leggere questa immagine.') }
 })
 canale && (canale.onmessage = async () => { if (fo || staScrivendo()) return; await leggiTutto(); disegna() })
