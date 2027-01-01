@@ -141,6 +141,20 @@ prova('mai una pagina nera', async ({ p, c, A, nav, url }) => {
   await q.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('online')) }); await q.waitForTimeout(200); vale('tornando sull\'app con la memoria bloccata non sembra vuota', [await q.textContent('#vi h1'), await q.locator('#nav button').count()], ['La memoria non risponde', 0])
   const z = await c.newPage(); z.setDefaultTimeout(8000); await z.addInitScript(() => { const o = IDBFactory.prototype.open; let n = 0; IDBFactory.prototype.open = function (...a) { return n++ ? o.apply(this, a) : {} } }); await z.goto(url); await z.waitForSelector('#nav button'); vale('prima apertura bloccata: riprova da sola', await z.locator('#nav button').count(), 3)
 }),
+prova('due schede', async ({ p, c, A, id, nav, cerca, salva, db, url }) => {
+  const vis = (q, v) => q.evaluate(v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')) }, v)
+  await cerca('vinland', 'am37521'); await A('f-sc').click(); await p.fill('#nx', '5'); await salva(); await nav('home'); await p.waitForTimeout(500)
+  // la vecchia va in secondo piano e deve lasciare la memoria
+  await p.evaluate(() => { const c = IDBDatabase.prototype.close; self.chiuse = 0; IDBDatabase.prototype.close = function () { self.chiuse++; return c.call(this) } }); await vis(p, 'hidden'); await p.waitForTimeout(200); vale('in secondo piano lascia la memoria', await p.evaluate(() => self.chiuse), 1); const q = await c.newPage(); q.setDefaultTimeout(8000)
+  await q.goto(url); await q.waitForSelector('#vi .ri'); await q.locator('[data-a="piu1"]').click(); await q.locator('[data-a="piu1"]').click(); await q.waitForTimeout(150); await vis(q, 'hidden')
+  await vis(p, 'visible'); await p.waitForTimeout(300); vale('tornando si vede quello che ha segnato l\'altra', /Episodio 7/.test(await p.textContent('#vi .ri')), true); await id('piu1', 'am37521').click(); await p.waitForTimeout(150); vale('e si continua da li\'', (await db('titoli'))[0].p, 8)
+  await vis(q, 'visible'); await q.waitForTimeout(300); vale('anche nell\'altra', /Episodio 8/.test(await q.textContent('#vi .ri')), true); await q.close()
+  // un\'altra scheda ferma a meta' di una scrittura: si aspetta dicendolo, poi si riparte da soli con i dati
+  const f = await c.newPage(); await f.goto(url.replace(/\/$/, '/versione.json')); await f.evaluate(async () => { const d = await new Promise(k => { const r = indexedDB.open('segnalibro'); r.onsuccess = () => k(r.result) }), s = d.transaction(['titoli', 'diario', 'meta'], 'readwrite').objectStore('titoli'); self.ferma = 1; const gira = () => { s.count().onsuccess = () => { if (self.ferma) gira() } }; gira() })
+  const g = await c.newPage(); g.setDefaultTimeout(9000); await g.goto(url); await g.waitForSelector('#vi h1'); vale('memoria occupata: lo dice e non sembra vuota', [await g.textContent('#vi h1'), /altra scheda/.test(await g.textContent('#vi'))], ['La memoria non risponde', true]); await f.evaluate(() => { self.ferma = 0 }); await g.waitForSelector('#vi .ri'); vale('appena si libera riparte da sola con le liste', /Episodio 8/.test(await g.textContent('#vi .ri')), true)
+  // scrivere mentre si e\' in secondo piano (dati che arrivano tardi) non perde niente
+  await vis(p, 'hidden'); await vis(p, 'visible'); await id('piu1', 'am37521').click(); await vis(p, 'hidden'); await p.waitForTimeout(300); vale('segnare e uscire subito: salvato', (await db('titoli'))[0].p, 9)
+}),
 prova('voto con le stelle', async ({ voto, p, c, A, id, cerca, salva, db }) => {
   const n = () => p.textContent('#vn'), v = async () => (await db('titoli'))[0].v, box = () => p.locator('#vs').boundingBox()
   await cerca('vinland', 'am37521'); await A('f-s', 'completati').click(); vale('senza voto invita a toccare, senza più e meno', [await n(), await A('f-vm').first().isVisible(), await A('f-v0').isVisible()], ['Tocca o scorri le stelle', false, false])

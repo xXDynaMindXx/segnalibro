@@ -22,7 +22,7 @@ function mettiImg(el, u) { if (!el.isConnected) return; const i = new Image(); i
 async function disegnaCop(el) {
   const id = el.dataset.cop, x = scheda(id) || (fo?.x.id === id ? fo.x : null); if (!x || el.dataset.ok) return; el.dataset.ok = 1
   if (T.has(id)) {
-    if (!URLS.has(id)) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(id)).catch(() => null); if (c && !URLS.has(id)) URLS.set(id, URL.createObjectURL(new Blob([c.b], { type: c.t }))) }
+    if (!URLS.has(id)) { const c = await prom((await conDb()).transaction('copertine').objectStore('copertine').get(id)).catch(() => null); if (c && !URLS.has(id)) URLS.set(id, URL.createObjectURL(new Blob([c.b], { type: c.t }))) }
     if (URLS.has(id)) return mettiImg(el, URLS.get(id))
   }
   // il sito dei fumetti non lascia mostrare le sue immagini da fuori: si passa sempre dal ponte
@@ -396,8 +396,8 @@ async function aggiornaFonti() {
     for (const x of l) { try { applica(x.id, await arricchisci(x, !!x.agg), true) } catch (er) { if (['rete', 'troppe', 'chiave', 'senza'].includes(er.tipo)) { if (er.tipo !== 'chiave') break } else if (T.has(x.id)) { x.agg = ora } } await new Promise(ok => setTimeout(ok, 350)) }
     if (l.length && !fo && !staScrivendo() && ['home', 'nov', 'liste'].includes(R.p)) disegna()
     // copertine che mancano ancora, per esempio dopo un ripristino
-    const ci = new Set(await prom(db.transaction('copertine').objectStore('copertine').getAllKeys())), m = [...T.values()].filter(x => x.c && !ci.has(x.id))
-    if (!avviso && !fo) { const or = [...ci].filter(k => !T.has(k)); if (or.length) { const t = db.transaction('copertine', 'readwrite'); for (const k of or) t.objectStore('copertine').delete(k); await fine(t) } }
+    const ci = new Set(await prom((await conDb()).transaction('copertine').objectStore('copertine').getAllKeys())), m = [...T.values()].filter(x => x.c && !ci.has(x.id))
+    if (!avviso && !fo) { const or = [...ci].filter(k => !T.has(k)); if (or.length) { const t = (await conDb()).transaction('copertine', 'readwrite'); for (const k of or) t.objectStore('copertine').delete(k); await fine(t) } }
     for (let i = 0; i < m.length; i += 3) await Promise.all(m.slice(i, i + 3).map(salvaCopertina))
     await controllaSeguiti()
   } catch (er) { console.error(er) } finally { giro = false }
@@ -534,14 +534,14 @@ $('immagine').addEventListener('change', async ev => {
 })
 canale && (canale.onmessage = async () => { if (!pronto || fo || staScrivendo()) return; await leggiTutto(); disegna() })
 addEventListener('pagehide', () => { if (notaT) salvaNota() })
-document.addEventListener('visibilitychange', () => { if (!pronto) return; if (document.visibilityState === 'hidden') { if (notaT) salvaNota() } else { controllaDate(); if (!fo && !staScrivendo()) disegna(); controllaVersione(); aggiornaFonti() } })
+document.addEventListener('visibilitychange', async () => { if (!pronto) return; if (document.visibilityState === 'hidden') { if (notaT) salvaNota(); lasciaDb() } else { try { await leggiTutto() } catch (er) { console.warn(er) } controllaDate(); if (!fo && !staScrivendo()) disegna(); controllaVersione(); aggiornaFonti() } })
 // con la tastiera aperta l'app si accorcia, così Salva resta visibile
 self.visualViewport?.addEventListener('resize', () => { const v = visualViewport, t = v.scale < 1.05 && innerHeight - v.height > 120; $('app').style.height = t ? v.height + 'px' : ''; if (t) scrollTo(0, 0) })
 addEventListener('online', () => { if (!pronto) return; aggiornaFonti(); if (C.q && R.p === 'piu') cerca(true) })
 
 ;(async () => {
-  const tardi = setTimeout(() => { $('vi').innerHTML = `<h1>La memoria non risponde</h1><p class="m" style="margin:12px 0">Chiudi l'app dalle app recenti e riaprila. Le tue liste sono ancora sul telefono: non cancellare i dati e non togliere l'app. Versione ${e(VERSIONE)}.</p><button class="bu" data-a="aggiorna">Riprova</button>` }, 5000)
-  try { db = await Promise.race([apriDb(), new Promise(k => setTimeout(k, 2000)).then(apriDb)]); await leggiTutto() } catch (er) { clearTimeout(tardi); console.error(er); $('vi').innerHTML = '<h1>Non riesco ad aprire i dati</h1><p class="m" style="margin-top:12px">La memoria del browser non è disponibile. Se stai navigando in privato, apri l\'app dall\'icona sulla Home.</p>'; return }
+  const tardi = setTimeout(() => { $('vi').innerHTML = `<h1>La memoria non risponde</h1><p class="m" style="margin:12px 0">Se Segnalibro è aperto anche in un'altra scheda, chiudila: questa pagina si sblocca da sola. Altrimenti chiudi il browser dalle app recenti e riaprilo. Le tue liste sono ancora sul telefono: non cancellare i dati e non togliere l'app. Versione ${e(VERSIONE)}.</p><button class="bu" data-a="aggiorna">Riprova</button>` }, 5000)
+  try { await conDb(); await leggiTutto() } catch (er) { clearTimeout(tardi); console.error(er); $('vi').innerHTML = '<h1>Non riesco ad aprire i dati</h1><p class="m" style="margin-top:12px">La memoria del browser non è disponibile. Se stai navigando in privato, apri l\'app dall\'icona sulla Home.</p>'; return }
   pronto = true; clearTimeout(tardi); ultimoI = D.reduce((m, v) => Math.max(m, v.i), 0); try { controllaDate() } catch (er) { console.warn(er) }
   history.replaceState({ p: 'home', radice: 1 }, ''); R = history.state; disegna(0)
   if (T.size) proteggi()

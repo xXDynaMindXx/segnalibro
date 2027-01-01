@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4e7hKtSzoJqwGAQRf6b9YgoW1HUIhvQaZiEo/zXRXCc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6XdHbOPeNdS0Dt3CNlM4Ae8UmxzEYw40Vf6UrZ11H6Y='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#16181d">
@@ -130,19 +130,31 @@ function apriDb() {
       d.createObjectStore('copertine')
       d.createObjectStore('meta')
     }
-    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result) }
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); if (db === r.result) db = null }; ok(r.result) }
     r.onerror = () => no(r.error)
   })
 }
+// La memoria e' una sola per tutte le schede: chi va in secondo piano la lascia, chi torna la riprende.
+// Una scheda addormentata a meta' di una scrittura terrebbe ferme le altre. Se l'apertura non risponde si ritenta.
+let aprendo = null, scritture = 0
+const conDb = () => db ? Promise.resolve(db) : aprendo ||= (async () => {
+  const prove = []; let d
+  for (let n = 0; !d; n++) { if (n < 5) prove.push(apriDb()); d = await Promise.race([...prove, ...(n < 5 ? [new Promise(k => setTimeout(k, 2000))] : [])]) }
+  for (const q of prove) q.then(x => { if (x !== d) x.close() }, () => { })
+  return db = d
+})().finally(() => { aprendo = null })
+function lasciaDb() { db?.close(); db = null }
 async function leggiTutto() {
-  const t = db.transaction(['titoli', 'diario', 'meta'])
+  const n = scritture, t = (await conDb()).transaction(['titoli', 'diario', 'meta'])
   const [a, b, c] = await Promise.all([prom(t.objectStore('titoli').getAll()), prom(t.objectStore('diario').getAll()), prom(t.objectStore('meta').get('m'))])
+  if (n !== scritture) return leggiTutto()        // qualcosa e' stato scritto mentre si leggeva
   T.clear(); for (const x of a) T.set(x.id, x)
   D = b.sort((p, q) => p.i - q.i)
   if (c) M = { ...M, ...c }
 }
 // Una sola transazione: o entra tutto o niente
 async function scrivi({ put = [], del = [], ev = [], delEv = [], meta = false, svuota = false, cop = [] }) {
+  scritture++; if (!db) await conDb()
   const nomi = ['titoli', 'diario', 'meta', 'copertine'], t = db.transaction(nomi, 'readwrite'), f = fine(t), s = n => t.objectStore(n)
   if (svuota) nomi.slice(0, 2).concat('copertine').forEach(n => s(n).clear())
   for (const x of put) s('titoli').put(x)
@@ -151,7 +163,7 @@ async function scrivi({ put = [], del = [], ev = [], delEv = [], meta = false, s
   for (const i of delEv) s('diario').delete(i)
   for (const [id, v] of cop) s('copertine').put(v, id)
   if (meta) s('meta').put(M, 'm')
-  await f
+  await f; if (document.visibilityState === 'hidden') lasciaDb()
   canale?.postMessage(1)
 }
 const salvaMeta = () => scrivi({ meta: true }).catch(nonSalvato)
@@ -249,7 +261,7 @@ function vociDiario() {
 // ---------- copia e ripristino
 async function faiCopia() {
   const foto = {}
-  for (const x of T.values()) if (x.mia) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(x.id)); if (c) foto[x.id] = await inTesto(c) }
+  for (const x of T.values()) if (x.mia) { const c = await prom((await conDb()).transaction('copertine').objectStore('copertine').get(x.id)); if (c) foto[x.id] = await inTesto(c) }
   const { chiave, codice, gettone, ...m } = M
   return JSON.stringify({ tipo: 'segnalibro', versione: 1, fatta: new Date().toISOString(), meta: m, titoli: [...T.values()], diario: D, foto })
 }
@@ -548,7 +560,7 @@ const virg = n => String(n).replace('.', ',')
 const IC = { home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z', ind: 'M20 12H5M11 5l-7 7 7 7', len: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21', piu: 'M12 4v16M4 12h16', nov: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', io: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-5 4-7 8-7s8 2 8 7', cuore: 'M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.700-9 11.700z', riv: 'M20 11a8 8 0 0 0-14.300-4L3.500 9.500M3.500 4v5.500H9M4 13a8 8 0 0 0 14.300 4l2.200-2.500M20.500 20v-5.500H15', stat: 'M5 20v-7M12 20V5M19 20v-11', dia: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 3v18M12.500 8h3.500M12.500 12h3.500', imp: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5' }
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`
 const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5-7 5z"/></svg>'
-const VERSIONE = '1.2.4'
+const VERSIONE = '1.2.5'
 
 let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false, annoD = '', filtroD = 'tutto', soloFin = false
 const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
@@ -565,7 +577,7 @@ function mettiImg(el, u) { if (!el.isConnected) return; const i = new Image(); i
 async function disegnaCop(el) {
   const id = el.dataset.cop, x = scheda(id) || (fo?.x.id === id ? fo.x : null); if (!x || el.dataset.ok) return; el.dataset.ok = 1
   if (T.has(id)) {
-    if (!URLS.has(id)) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(id)).catch(() => null); if (c && !URLS.has(id)) URLS.set(id, URL.createObjectURL(new Blob([c.b], { type: c.t }))) }
+    if (!URLS.has(id)) { const c = await prom((await conDb()).transaction('copertine').objectStore('copertine').get(id)).catch(() => null); if (c && !URLS.has(id)) URLS.set(id, URL.createObjectURL(new Blob([c.b], { type: c.t }))) }
     if (URLS.has(id)) return mettiImg(el, URLS.get(id))
   }
   // il sito dei fumetti non lascia mostrare le sue immagini da fuori: si passa sempre dal ponte
@@ -939,8 +951,8 @@ async function aggiornaFonti() {
     for (const x of l) { try { applica(x.id, await arricchisci(x, !!x.agg), true) } catch (er) { if (['rete', 'troppe', 'chiave', 'senza'].includes(er.tipo)) { if (er.tipo !== 'chiave') break } else if (T.has(x.id)) { x.agg = ora } } await new Promise(ok => setTimeout(ok, 350)) }
     if (l.length && !fo && !staScrivendo() && ['home', 'nov', 'liste'].includes(R.p)) disegna()
     // copertine che mancano ancora, per esempio dopo un ripristino
-    const ci = new Set(await prom(db.transaction('copertine').objectStore('copertine').getAllKeys())), m = [...T.values()].filter(x => x.c && !ci.has(x.id))
-    if (!avviso && !fo) { const or = [...ci].filter(k => !T.has(k)); if (or.length) { const t = db.transaction('copertine', 'readwrite'); for (const k of or) t.objectStore('copertine').delete(k); await fine(t) } }
+    const ci = new Set(await prom((await conDb()).transaction('copertine').objectStore('copertine').getAllKeys())), m = [...T.values()].filter(x => x.c && !ci.has(x.id))
+    if (!avviso && !fo) { const or = [...ci].filter(k => !T.has(k)); if (or.length) { const t = (await conDb()).transaction('copertine', 'readwrite'); for (const k of or) t.objectStore('copertine').delete(k); await fine(t) } }
     for (let i = 0; i < m.length; i += 3) await Promise.all(m.slice(i, i + 3).map(salvaCopertina))
     await controllaSeguiti()
   } catch (er) { console.error(er) } finally { giro = false }
@@ -1077,14 +1089,14 @@ $('immagine').addEventListener('change', async ev => {
 })
 canale && (canale.onmessage = async () => { if (!pronto || fo || staScrivendo()) return; await leggiTutto(); disegna() })
 addEventListener('pagehide', () => { if (notaT) salvaNota() })
-document.addEventListener('visibilitychange', () => { if (!pronto) return; if (document.visibilityState === 'hidden') { if (notaT) salvaNota() } else { controllaDate(); if (!fo && !staScrivendo()) disegna(); controllaVersione(); aggiornaFonti() } })
+document.addEventListener('visibilitychange', async () => { if (!pronto) return; if (document.visibilityState === 'hidden') { if (notaT) salvaNota(); lasciaDb() } else { try { await leggiTutto() } catch (er) { console.warn(er) } controllaDate(); if (!fo && !staScrivendo()) disegna(); controllaVersione(); aggiornaFonti() } })
 // con la tastiera aperta l'app si accorcia, così Salva resta visibile
 self.visualViewport?.addEventListener('resize', () => { const v = visualViewport, t = v.scale < 1.05 && innerHeight - v.height > 120; $('app').style.height = t ? v.height + 'px' : ''; if (t) scrollTo(0, 0) })
 addEventListener('online', () => { if (!pronto) return; aggiornaFonti(); if (C.q && R.p === 'piu') cerca(true) })
 
 ;(async () => {
-  const tardi = setTimeout(() => { $('vi').innerHTML = `<h1>La memoria non risponde</h1><p class="m" style="margin:12px 0">Chiudi l'app dalle app recenti e riaprila. Le tue liste sono ancora sul telefono: non cancellare i dati e non togliere l'app. Versione ${e(VERSIONE)}.</p><button class="bu" data-a="aggiorna">Riprova</button>` }, 5000)
-  try { db = await Promise.race([apriDb(), new Promise(k => setTimeout(k, 2000)).then(apriDb)]); await leggiTutto() } catch (er) { clearTimeout(tardi); console.error(er); $('vi').innerHTML = '<h1>Non riesco ad aprire i dati</h1><p class="m" style="margin-top:12px">La memoria del browser non è disponibile. Se stai navigando in privato, apri l\'app dall\'icona sulla Home.</p>'; return }
+  const tardi = setTimeout(() => { $('vi').innerHTML = `<h1>La memoria non risponde</h1><p class="m" style="margin:12px 0">Se Segnalibro è aperto anche in un'altra scheda, chiudila: questa pagina si sblocca da sola. Altrimenti chiudi il browser dalle app recenti e riaprilo. Le tue liste sono ancora sul telefono: non cancellare i dati e non togliere l'app. Versione ${e(VERSIONE)}.</p><button class="bu" data-a="aggiorna">Riprova</button>` }, 5000)
+  try { await conDb(); await leggiTutto() } catch (er) { clearTimeout(tardi); console.error(er); $('vi').innerHTML = '<h1>Non riesco ad aprire i dati</h1><p class="m" style="margin-top:12px">La memoria del browser non è disponibile. Se stai navigando in privato, apri l\'app dall\'icona sulla Home.</p>'; return }
   pronto = true; clearTimeout(tardi); ultimoI = D.reduce((m, v) => Math.max(m, v.i), 0); try { controllaDate() } catch (er) { console.warn(er) }
   history.replaceState({ p: 'home', radice: 1 }, ''); R = history.state; disegna(0)
   if (T.size) proteggi()

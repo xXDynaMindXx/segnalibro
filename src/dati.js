@@ -20,19 +20,31 @@ function apriDb() {
       d.createObjectStore('copertine')
       d.createObjectStore('meta')
     }
-    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result) }
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); if (db === r.result) db = null }; ok(r.result) }
     r.onerror = () => no(r.error)
   })
 }
+// La memoria e' una sola per tutte le schede: chi va in secondo piano la lascia, chi torna la riprende.
+// Una scheda addormentata a meta' di una scrittura terrebbe ferme le altre. Se l'apertura non risponde si ritenta.
+let aprendo = null, scritture = 0
+const conDb = () => db ? Promise.resolve(db) : aprendo ||= (async () => {
+  const prove = []; let d
+  for (let n = 0; !d; n++) { if (n < 5) prove.push(apriDb()); d = await Promise.race([...prove, ...(n < 5 ? [new Promise(k => setTimeout(k, 2000))] : [])]) }
+  for (const q of prove) q.then(x => { if (x !== d) x.close() }, () => { })
+  return db = d
+})().finally(() => { aprendo = null })
+function lasciaDb() { db?.close(); db = null }
 async function leggiTutto() {
-  const t = db.transaction(['titoli', 'diario', 'meta'])
+  const n = scritture, t = (await conDb()).transaction(['titoli', 'diario', 'meta'])
   const [a, b, c] = await Promise.all([prom(t.objectStore('titoli').getAll()), prom(t.objectStore('diario').getAll()), prom(t.objectStore('meta').get('m'))])
+  if (n !== scritture) return leggiTutto()        // qualcosa e' stato scritto mentre si leggeva
   T.clear(); for (const x of a) T.set(x.id, x)
   D = b.sort((p, q) => p.i - q.i)
   if (c) M = { ...M, ...c }
 }
 // Una sola transazione: o entra tutto o niente
 async function scrivi({ put = [], del = [], ev = [], delEv = [], meta = false, svuota = false, cop = [] }) {
+  scritture++; if (!db) await conDb()
   const nomi = ['titoli', 'diario', 'meta', 'copertine'], t = db.transaction(nomi, 'readwrite'), f = fine(t), s = n => t.objectStore(n)
   if (svuota) nomi.slice(0, 2).concat('copertine').forEach(n => s(n).clear())
   for (const x of put) s('titoli').put(x)
@@ -41,7 +53,7 @@ async function scrivi({ put = [], del = [], ev = [], delEv = [], meta = false, s
   for (const i of delEv) s('diario').delete(i)
   for (const [id, v] of cop) s('copertine').put(v, id)
   if (meta) s('meta').put(M, 'm')
-  await f
+  await f; if (document.visibilityState === 'hidden') lasciaDb()
   canale?.postMessage(1)
 }
 const salvaMeta = () => scrivi({ meta: true }).catch(nonSalvato)
@@ -139,7 +151,7 @@ function vociDiario() {
 // ---------- copia e ripristino
 async function faiCopia() {
   const foto = {}
-  for (const x of T.values()) if (x.mia) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(x.id)); if (c) foto[x.id] = await inTesto(c) }
+  for (const x of T.values()) if (x.mia) { const c = await prom((await conDb()).transaction('copertine').objectStore('copertine').get(x.id)); if (c) foto[x.id] = await inTesto(c) }
   const { chiave, codice, gettone, ...m } = M
   return JSON.stringify({ tipo: 'segnalibro', versione: 1, fatta: new Date().toISOString(), meta: m, titoli: [...T.values()], diario: D, foto })
 }
