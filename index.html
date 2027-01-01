@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xdpVn7xkBeoLNCiG5+OyxOkRyBvUbZDorlpsKjP/oKI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iDa2lw+fMkSgIN/cWTwpyeEb0Fs1AVpGmUsrMl1H72w='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#16181d">
@@ -245,7 +245,7 @@ async function ripristina(c) {
   await leggiTutto(); ultimoI = D.reduce((m, e) => Math.max(m, e.i), 0); avviso = null
 }
 
-// ---------- fonti: elenco anime (nell'app), TheTVDB, MangaBaka. I fumetti si aggiungono a mano
+// ---------- fonti: elenco anime (nell'app), TheTVDB, MangaBaka, Grand Comics Database (col ponte)
 class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo = tipo } }
 async function prendi(u, o = {}) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), o.attesa || 15000)
@@ -384,10 +384,68 @@ async function cercaManga(q, signal) {
   return (r.data || []).filter(d => d.state === 'active' && d.type !== 'novel' && d.content_rating !== 'pornographic').map((d, i) => { const x = daManga(d), n = [norm(x.t), norm(x.o || ''), ...(d.titles || []).map(t => norm(t.title))], po = d.popularity?.global?.current; return [(n.includes(k) ? 40 : n.some(z => z.startsWith(k)) ? 20 : 0) + (po ? Math.max(0, 25 - Math.log2(po) * 2) : 0) - i * .8, x] }).sort((a, b) => b[0] - a[0]).map(a => a[1])
 }
 
+// ---- Fumetti: il sito non accetta chiamate dalle pagine web, serve il ponte
+const PAESI = { it: 'Italia', us: 'Stati Uniti', fr: 'Francia', gb: 'Regno Unito', es: 'Spagna', de: 'Germania', be: 'Belgio', br: 'Brasile', jp: 'Giappone', ca: 'Canada', nl: 'Paesi Bassi', ar: 'Argentina', mx: 'Messico', se: 'Svezia', dk: 'Danimarca', no: 'Norvegia', fi: 'Finlandia', pt: 'Portogallo', au: 'Australia' }
+const PONTE = ''        // indirizzo del Worker di ponte/worker.js; vuoto = fumetti solo a mano
+const ponte = p => PONTE + p
+const ART = /^(il|lo|la|l|i|gli|le|the|a|an|un|uno|una|les|el|los|las|der|die|das|de|het|o|os|as) /
+const ordine = s => norm(String(s).replace(/['’]/g, ' ')).replace(ART, '')
+const PAG = new Map()
+function paginaF(t, n, signal) {
+  const k = n + '|' + t; if (PAG.has(k)) return PAG.get(k)
+  const r = prendi(ponte(`/cerca?q=${encodeURIComponent(t)}&p=${n}`), { signal, attesa: 25000 }).then(d => ({ tot: d.count || 0, l: d.results || [] })); PAG.set(k, r); r.catch(() => PAG.delete(k)); return r
+}
+// Il sito trova chi contiene il testo e lo da' in ordine alfabetico, 50 per pagina: per "Batman" sono 76 pagine.
+// Se sono poche si leggono tutte, altrimenti si cerca (6 alla volta) la pagina dove i nomi cominciano proprio cosi'
+async function tutteF(t, signal) {
+  const P = n => paginaF(t, n, signal), una = await P(1), N = Math.ceil(una.tot / 50), insieme = async ns => (await Promise.all(ns.map(P))).flatMap(z => z.l)
+  if (N <= 9) return una.l.concat(await insieme([2, 3, 4, 5, 6, 7, 8, 9].filter(n => n <= N)))
+  const k = ordine(t), prima = z => z.l.filter(x => ordine(x.name) < k).length > z.l.length / 2        // a maggioranza: qualche nome e' fuori posto
+  let a = 1, b = N + 1        // la pagina a viene prima, la b no
+  if (!prima(una)) b = 1
+  while (b - a > 1) { const d = b - a, ns = [...new Set([1, 2, 3, 4, 5, 6].map(i => a + Math.round(d * i / 7)))].filter(n => n > a && n < b), z = await Promise.all(ns.map(P)); for (const [i, n] of ns.entries()) if (prima(z[i])) a = n; else { b = n; break } }
+  const da = Math.max(1, b - 1); return una.l.concat(await insieme([0, 1, 2, 3].map(i => da + i).filter(n => n > 1 && n <= N)))
+}
+const ALIAS = [[/\bspider ?man\b/i, 'Spider-Man'], [/\bx ?men\b/i, 'X-Men'], [/\bant ?man\b/i, 'Ant-Man'], [/\bx ?force\b/i, 'X-Force'], [/\bshe ?hulk\b/i, 'She-Hulk']]
+async function cercaFumetti(q, signal) {
+  q = q.replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim(); for (const [a, b] of ALIAS) q = q.replace(a, b)
+  let l = await tutteF(q, signal)
+  const w = q.split(/[\s:,.–-]+/).filter(Boolean)
+  if (!l.length && w.length > 1) {        // "batman anno uno" si chiama "Batman: Anno uno"
+    const v = []; for (let i = 1; i < Math.min(w.length, 4); i++) for (const s of [': ', ' - ']) v.push(w.slice(0, i).join(' ') + s + w.slice(i).join(' '))
+    l = (await Promise.all([...new Set(v)].filter(t => t !== q).map(t => paginaF(t, 1, signal)))).flatMap(z => z.l)
+    if (!l.length) {        // ultima prova: la parola piu' rara, tenendo solo chi le contiene tutte
+      const ps = [...new Set(w.filter(x => x.length > 3))].sort((a, b) => b.length - a.length).slice(0, 3), z = await Promise.all(ps.map(t => paginaF(t, 1, signal))), i = z.reduce((m, x, i) => x.tot < z[m].tot ? i : m, 0), nn = w.map(norm)
+      if (z.length && z[i].tot && z[i].tot <= 400) { const r = [...z[i].l]; for (let n = 2; n <= Math.ceil(z[i].tot / 50); n++) r.push(...(await paginaF(ps[i], n, signal)).l); l = r.filter(x => { const s = norm(x.name); return nn.every(a => s.includes(a)) }) }
+    }
+  }
+  const k = ordine(q), visti = new Map()
+  for (const d of l) {
+    const id = +(d.api_url?.match(/series\/(\d+)/) || [])[1]; if (!id || visti.has(id)) continue
+    const n = contaF(d), s = ordine(d.name.replace(/\s*\[.*$/, '') || d.name), fin = !!d.year_ended
+    const p = (s === k ? 45 : s.startsWith(k + ' ') ? 20 : (' ' + s).includes(' ' + k + ' ') ? 8 : 0) + ({ it: 30, us: 16, gb: 6, fr: 3, be: 3 }[d.country] || 0) + Math.min(14, 2 * Math.log2(n + 1))
+    visti.set(id, [p, { id: 'g' + id, k: 'fumetti', t: d.name, y: d.year_began || 0, y2: d.year_ended || 0, n: fin ? n : 0, us: fin ? 0 : n, s: '', p: 0, v: 0, q: '', gen: [], paese: PAESI[d.country] || (d.country || '').toUpperCase(), albi: (d.active_issues || []).slice(0, 3).map(z => +(z.match(/issue\/(\d+)/) || [])[1]).filter(Boolean) }])
+  }
+  return [...visti.values()].sort((a, b) => b[0] - a[0] || a[1].y - b[1].y).slice(0, 60).map(a => a[1])
+}
+// le copertine alternative dello stesso numero contano una volta
+const contaF = d => new Set((d.issue_descriptors || []).map(z => z.replace(/\s*\[.*$/, '').trim())).size || d.active_issues?.length || 0
+// la copertina sta nell'albo: si chiede solo per i risultati che si vedono
+const ALB = new Map()
+async function copertinaF(x) {
+  if (!PONTE || !x.albi?.length) return ''
+  if (!ALB.has(x.id)) { const r = (async () => { for (const i of x.albi) { const d = await prendi(ponte('/albo?id=' + i), { attesa: 25000 }); if (/^https:\/\/files1\.comics\.org\//.test(d.cover)) return d.cover } return '' })(); ALB.set(x.id, r); r.catch(() => ALB.delete(x.id)) }
+  return ALB.get(x.id)
+}
+
 // ---------- dettagli dopo l'aggiunta e aggiornamenti periodici. Cambia solo cio' che viene dalla fonte
 async function arricchisci(x, fresco) {
   const n = {}
   if (x.k === 'manga' && /^m\d/.test(x.id)) { const d = daManga((await prendi(MB + x.id.slice(1))).data); Object.assign(n, { nt: d.nt, us: d.us, gen: d.gen, trama: d.trama, tl: d.tl, c: d.c, c2: d.c2 }) }
+  else if (x.k === 'fumetti' && /^g\d/.test(x.id) && PONTE) {
+    if (!x.c) { const c = await copertinaF(x); if (c) n.c = c }
+    if (fresco) { const d = await prendi(ponte('/serie?id=' + x.id.slice(1)), { attesa: 25000 }), q = contaF(d); n.n = d.year_ended ? q : 0; n.us = d.year_ended ? 0 : q; n.y2 = d.year_ended || 0 }
+  }
   else if (x.tv && M.chiave) {
     if (!x.trama || x.tl === 'eng' || x.k !== 'anime' && !x.tl) Object.assign(n, await trama(x))
     if (x.k === 'film') { const d = (await tv(`/movies/${x.tv[0]}/extended?short=true`)).data; if (d.runtime) n.dur = d.runtime; n.gen = (d.genres || []).map(g => GENT[g.name] || g.name); if (d.first_release?.date) n.esce = d.first_release.date.slice(0, 10) }
@@ -405,7 +463,7 @@ async function arricchisci(x, fresco) {
 // quanto spesso riguardare una scheda, in ore; 0 = mai
 function ogni(x) {
   if (x.man || unico(x) && !(x.esce > giorno())) return 0
-  if (x.k === 'fumetti') return 0
+  if (x.k === 'fumetti') return PONTE && x.s === 'corso' && /^g\d/.test(x.id) && !x.n ? 24 * 7 : 0
   if (x.s === 'corso') return 12
   if (x.s === 'iniziare') return prossimo(x) || x.att || x.k === 'serie' && !x.n ? 24 : 24 * 30
   if (x.s === 'completati' && x.k === 'serie') return 24 * 7
@@ -424,7 +482,7 @@ async function piccola(blob, lato = 400) {
   } finally { URL.revokeObjectURL(u) }
 }
 async function scaricaCopertina(x) {
-  const vie = [x.c, x.c2].filter(Boolean)
+  const vie = [x.c, x.c2, PONTE && /^https:\/\/files1\.comics\.org\//.test(x.c) && ponte('/img?u=' + encodeURIComponent(x.c))].filter(Boolean)
   for (const u of vie) try {
     const r = await fetch(u, { mode: 'cors', cache: 'no-store', signal: AbortSignal.timeout?.(20000) }); if (!r.ok) continue
     const b = await r.blob(); if (b.size > 2e7) continue
@@ -441,10 +499,10 @@ const virg = n => String(n).replace('.', ',')
 const IC = { home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z', ind: 'M20 12H5M11 5l-7 7 7 7', len: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21', piu: 'M12 4v16M4 12h16', nov: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', io: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-5 4-7 8-7s8 2 8 7', cuore: 'M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.700-9 11.700z', imp: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5' }
 const ico = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`
 const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5-7 5z"/></svg>'
-const VERSIONE = '1.0.1'
+const VERSIONE = '1.1.0'
 
 let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false
-const C = { q: '', anime: null, manga: null, fs: null }      // la ricerca in Aggiungi resta com'era
+const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
 const VISTI = new Map()                                                    // schede trovate ma non ancora aggiunte
 const scheda = id => T.get(id) || VISTI.get(id)
 const ricorda = l => { for (const x of l) if (!T.has(x.id)) VISTI.set(x.id, x); return l }
@@ -452,6 +510,7 @@ const mioMondo = x => mondoDi(x) === mondo
 
 // ---- copertine
 const URLS = new Map(), inCorso = new Set()
+let copF = 0        // anteprime dei fumetti chieste in questa ricerca: al massimo 9
 const cop = x => `<span class="co${x.c || T.has(x.id) ? '' : ' v'}" data-cop="${e(x.id)}"><b>${e(nome(x))}</b></span>`
 function mettiImg(el, u) { if (!el.isConnected) return; const i = new Image(); i.alt = ''; i.decoding = 'async'; i.onload = () => { if (!el.querySelector('img')) { el.append(i); el.classList.remove('v') } }; i.onerror = () => { const x = scheda(el.dataset.cop) || fo?.x; if (x?.c && u !== x.c && u[0] !== 'b') mettiImg(el, x.c); else el.classList.add('v') }; i.src = u }
 async function disegnaCop(el) {
@@ -460,6 +519,7 @@ async function disegnaCop(el) {
     if (!URLS.has(id)) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(id)).catch(() => null); if (c && !URLS.has(id)) URLS.set(id, URL.createObjectURL(new Blob([c.b], { type: c.t }))) }
     if (URLS.has(id)) return mettiImg(el, URLS.get(id))
   }
+  if (!x.c && !T.has(id) && x.k === 'fumetti' && (ALB.has(x.id) || copF++ < 9)) { const c = await copertinaF(x).catch(() => ''); if (c) x.c = c }
   if (x.c) mettiImg(el, !T.has(id) && x.mini || x.c); else el.classList.add('v')
 }
 const occhio = new IntersectionObserver(l => { for (const o of l) if (o.isIntersecting) { occhio.unobserve(o.target); disegnaCop(o.target) } }, { rootMargin: '300px' })
@@ -476,7 +536,8 @@ async function salvaCopertina(x) {
 // ---- pezzi
 const stato = x => x.s ? NS[x.s] : ''
 const genere = x => x.film ? 'Anime, film' : x.k === 'anime' && x.forma ? 'Anime, ' + x.forma : x.k === 'manga' && x.forma ? x.forma[0].toUpperCase() + x.forma.slice(1) : NK[x.k]
-const sotto = x => [x.st ? 'Stagione ' + x.st : '', x.y || '', genere(x), x.paese || ''].filter(Boolean).join(', ')
+const anniF = x => x.k === 'fumetti' && x.y && x.y2 && x.y2 !== x.y ? x.y + '-' + x.y2 : x.y || ''
+const sotto = x => [x.st ? 'Stagione ' + x.st : '', anniF(x), genere(x), x.paese || ''].filter(Boolean).join(', ')
 function punto(x) {
   if (unico(x)) return x.esce && x.esce > giorno() ? 'Esce il ' + dataBreve(x.esce) : ''
   const t = totale(x), u = usciti(x)
@@ -544,7 +605,7 @@ const SCH = {
     const g = Object.entries(gen).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = Math.max(1, ...mesi), perK = Object.keys(NK).map(k => [NK[k], fin.filter(x => x.k === k).length]).filter(a => a[1]), ore = Math.round(min / 60), b = (v, t) => v > 0 ? `<div><b>${v.toLocaleString('it-IT')}</b>${t}</div>` : ''
     return `${indietro('Statistiche')}${pill(annoS, [['sempre', 'Sempre'], ...anni.map(a => [a, a])], 'anno')}<h2>${annoS === 'sempre' ? 'In tutto' : 'Nel ' + annoS}</h2><div class="nb">${b(ore, ore === 1 ? 'ora guardata' : 'ore guardate')}${b(n.ep, n.ep === 1 ? 'episodio' : 'episodi')}${b(n.film, 'film')}${b(n.cap, n.cap === 1 ? 'capitolo' : 'capitoli')}${b(n.vol, n.vol === 1 ? 'volume' : 'volumi')}${b(n.num, n.num === 1 ? 'albo' : 'albi')}${b(fin.length, fin.length === 1 ? 'completato' : 'completati')}${vt.length ? `<div><b>${virg(+(vt.reduce((s, x) => s + x.v, 0) / vt.length).toFixed(1))}</b>voto medio</div>` : ''}</div>${!fin.length && !min && !Object.values(n).some(v => v) ? '<p class="m">Ancora niente da contare.</p>' : ''}${perK.length ? `<h2>Completati per tipo</h2>${perK.map(([k, v]) => `<div class="st"><span>${k}</span><span>${v}</span><div class="ba"><i style="width:${v / fin.length * 100}%"></i></div></div>`).join('')}` : ''}${annoS !== 'sempre' && mx && mesi.some(v => v) ? `<h2>Completati per mese</h2><div class="mesi">${mesi.map((v, i) => `<div aria-label="${MESI[i]}: ${v}"><em>${v || ''}</em><i style="height:${Math.round(v / mx * 90)}px"></i>${MESI[i][0].toUpperCase()}</div>`).join('')}</div>` : ''}${g.length ? `<h2>Generi dei completati</h2>${g.map(([k, v]) => `<div class="st"><span>${e(k)}</span><span>${v}</span><div class="ba"><i style="width:${v / g[0][1] * 100}%"></i></div></div>`).join('')}` : ''}<p class="cr" style="margin-top:20px">Le ore sono una stima, dalla durata media degli episodi. ${annoS === 'sempre' ? '' : 'I titoli senza data non sono contati negli anni.'}</p>`
   },
-  imp: () => `${indietro('Impostazioni')}<h2 style="margin-top:8px">I tuoi dati</h2><p class="m">Stanno solo su questo telefono: ${T.size} titoli. ${M.copia ? `Ultima copia: ${quando(giorno(new Date(M.copia)))}.` : 'Non hai ancora fatto una copia.'}</p><div class="bu2"><button class="bu" data-a="copia">Salva copia</button><button class="bu" data-a="ripristina">Ripristina</button></div><p class="cr" style="margin-top:10px">Nella copia ci sono liste, voti, note e profilo. La chiave non c'è, e le copertine si riscaricano da sole.</p><h2>Chiave TheTVDB</h2><p class="m">Serve per film e serie TV, e per le trame italiane degli anime. Resta su questo telefono.</p><input id="chiave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave TheTVDB" placeholder="${M.chiave ? 'Chiave salvata' : 'Incolla qui la chiave'}"><div class="bu2"><button class="bu" data-a="chiave">Salva e prova</button>${M.chiave ? '<button class="bu" data-a="viachiave">Togli</button>' : ''}</div><p id="esitoC" role="status" style="margin-top:10px"></p><h2>Crediti</h2><div class="cr"><ul><li>Anime: <a href="https://github.com/cedya77/anime-offline-database" target="_blank" rel="noopener">anime-offline-database</a> e <a href="https://github.com/Fribb/anime-lists" target="_blank" rel="noopener">Fribb/anime-lists</a>, con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. L'elenco ridotto è <a href="elenco.json" target="_blank" rel="noopener">scaricabile</a>.</li><li>Film, serie e trame: metadata provided by <a href="https://thetvdb.com" target="_blank" rel="noopener">TheTVDB</a>. Please consider adding missing information or subscribing.</li><li>Manga: <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a> e le sue fonti.</li></ul></div><p class="cr" style="margin-top:18px">Segnalibro ${VERSIONE}${EL ? `, elenco anime del ${dataBreve(EL.v)}` : ''}</p>`,
+  imp: () => `${indietro('Impostazioni')}<h2 style="margin-top:8px">I tuoi dati</h2><p class="m">Stanno solo su questo telefono: ${T.size} titoli. ${M.copia ? `Ultima copia: ${quando(giorno(new Date(M.copia)))}.` : 'Non hai ancora fatto una copia.'}</p><div class="bu2"><button class="bu" data-a="copia">Salva copia</button><button class="bu" data-a="ripristina">Ripristina</button></div><p class="cr" style="margin-top:10px">Nella copia ci sono liste, voti, note e profilo. La chiave non c'è, e le copertine si riscaricano da sole.</p><h2>Chiave TheTVDB</h2><p class="m">Serve per film e serie TV, e per le trame italiane degli anime. Resta su questo telefono.</p><input id="chiave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave TheTVDB" placeholder="${M.chiave ? 'Chiave salvata' : 'Incolla qui la chiave'}"><div class="bu2"><button class="bu" data-a="chiave">Salva e prova</button>${M.chiave ? '<button class="bu" data-a="viachiave">Togli</button>' : ''}</div><p id="esitoC" role="status" style="margin-top:10px"></p><h2>Crediti</h2><div class="cr"><ul><li>Anime: <a href="https://github.com/cedya77/anime-offline-database" target="_blank" rel="noopener">anime-offline-database</a> e <a href="https://github.com/Fribb/anime-lists" target="_blank" rel="noopener">Fribb/anime-lists</a>, con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. L'elenco ridotto è <a href="elenco.json" target="_blank" rel="noopener">scaricabile</a>.</li><li>Film, serie e trame: metadata provided by <a href="https://thetvdb.com" target="_blank" rel="noopener">TheTVDB</a>. Please consider adding missing information or subscribing.</li><li>Manga: <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a> e le sue fonti.</li>${PONTE ? '<li>Fumetti: <a href="https://www.comics.org" target="_blank" rel="noopener">Grand Comics Database</a>, licenza CC BY-SA 4.0.</li>' : ''}</ul></div><p class="cr" style="margin-top:18px">Segnalibro ${VERSIONE}${EL ? `, elenco anime del ${dataBreve(EL.v)}` : ''}</p>`,
   chi: () => `${indietro('Il tuo profilo')}<label>Nome<input id="nome" maxlength="40" autocomplete="off" value="${e(M.nome)}"></label><label>La tua frase<input id="frase" maxlength="120" autocomplete="off" value="${e(M.frase)}"></label><div class="bu2"><button class="bu" data-a="foto" data-v="ritratto">${M.ritratto ? 'Cambia foto' : 'Scegli una foto'}</button><button class="bu" data-a="foto" data-v="sfondo">${M.sfondo ? 'Cambia sfondo' : 'Scegli uno sfondo'}</button></div>${M.ritratto || M.sfondo ? `<div class="bu2">${M.ritratto ? '<button class="ln" data-a="viafoto" data-v="ritratto">Togli la foto</button>' : '<span></span>'}${M.sfondo ? '<button class="ln" data-a="viafoto" data-v="sfondo">Togli lo sfondo</button>' : ''}</div>` : ''}<button class="bu a" data-a="salvachi">Salva</button>`,
   mano() {
     const x = R.id ? T.get(R.id) : null, k = x?.k || R.k || 'fumetti'
@@ -600,34 +661,43 @@ const radiceS = x => 't' + x.tv[0]
 const candidataStagione = (x, v, s) => metti({ id: radiceS(x) + (s ? ':' + s : ''), k: 'serie', t: x.t, o: x.o, it: x.it, y: x.y, s: '', p: 0, v: 0, q: '', c: v.c || x.c, c2: v.c, tv: x.tv, trama: x.trama, tl: x.tl, ...(s ? { st: s } : {}) }, v, s)
 
 // ---- aggiungi
-const gruppi = { anime: cercaAnime, manga: cercaManga, fs: cercaTv }        // per i fumetti non c'e' una fonte
+const gruppi = { anime: cercaAnime, manga: cercaManga, fs: cercaTv, ...(PONTE ? { fumetti: cercaFumetti } : {}) }
 const ERR = { rete: 'Non riesco a collegarmi. Controlla la connessione.', troppe: 'Troppe ricerche di fila: riprova fra un minuto.', chiave: 'TheTVDB non accetta la chiave. Controllala nelle impostazioni.', fonte: 'Questa fonte non risponde bene in questo momento.', manca: 'Questa fonte non risponde bene in questo momento.' }
 let ferma = null, tc = 0
+// i fumetti si cercano solo dal loro filtro: il sito accetta poche richieste e ogni ricerca ne usa varie
+function cercaF() {
+  const q = C.q.trim(), ac = ferma; if (!q || !ac || !gruppi.fumetti) return
+  const ok = l => { if (ac.signal.aborted) return; C.fumetti = Array.isArray(l) ? ricorda(l).map(x => x.id) : l; aggiornaRis() }
+  C.fumetti = 'attesa'; aggiornaRis(); copF = 0; if (q.length < 3) return ok([])
+  cercaFumetti(q, ac.signal).then(ok, er => { if (er.tipo !== 'fermata') ok({ er: er.tipo || 'fonte' }); if (!er.tipo) console.error(er) })
+}
 function cerca(subito) {
   const q = C.q.trim(); clearTimeout(tc); ferma?.abort()
-  for (const k in gruppi) C[k] = q ? 'attesa' : null
+  for (const k in gruppi) C[k] = q ? k === 'fumetti' && filtro !== 'fumetti' ? 'fermo' : 'attesa' : null
   aggiornaRis(); if (!q) return
   const ac = ferma = new AbortController(), ok = k => l => { if (ac.signal.aborted) return; C[k] = Array.isArray(l) ? ricorda(l).map(x => x.id) : l; aggiornaRis() }
   const fa = k => gruppi[k](q, ac.signal).then(ok(k), er => { if (er.tipo !== 'fermata') ok(k)({ er: er.tipo || 'fonte' }); if (!er.tipo) console.error(er) })
   tc = setTimeout(() => { fa('anime') }, subito ? 0 : 120)
   const t2 = setTimeout(() => { if (q.length < 2) { for (const k of ['manga', 'fs']) ok(k)([]); return } for (const k of ['manga', 'fs']) fa(k) }, subito ? 0 : 550)
-  ac.signal.addEventListener('abort', () => clearTimeout(t2))
+  let t3 = 0; if (filtro === 'fumetti' && gruppi.fumetti) t3 = setTimeout(cercaF, subito ? 0 : 900)
+  ac.signal.addEventListener('abort', () => { clearTimeout(t2); clearTimeout(t3) })
 }
 function risultati() {
-  if (filtro === 'fumetti') return '<p class="m" style="margin-top:16px">I fumetti si aggiungono a mano: titolo, anno, numero di albi e, se vuoi, una foto della copertina.</p><button class="pi" data-a="vai" data-v="mano">Aggiungi un fumetto</button>'
+  if (filtro === 'fumetti' && !PONTE) return '<p class="m" style="margin-top:16px">I fumetti si aggiungono a mano: titolo, anno, numero di albi e, se vuoi, una foto della copertina.</p><button class="pi" data-a="vai" data-v="mano">Aggiungi un fumetto</button>'
   if (!C.q.trim()) return `<p class="m" style="margin-top:16px">Scrivi il titolo in italiano, inglese o giapponese, poi scegli dalla copertina.</p><button class="ln" data-a="vai" data-v="mano">Aggiungi a mano</button>`
   const tutto = filtro === 'tutto', ks = tutto ? Object.keys(gruppi) : [filtro]
   let vuoti = 0
   const h = ks.map(k => {
     const v = C[k], tit = tutto ? `<h2 class="h4n">${GR[k][0]}${Array.isArray(v) && v.length > 6 ? `<button class="ln" data-a="filtro" data-v="${k}" style="min-height:30px">Tutti</button>` : ''}</h2>` : '<div style="height:16px"></div>'
-    if (v === 'attesa' || v === null) return tit + '<p class="m">Cerco...</p>'
+    if (v === 'fermo') { vuoti++; return tit + '<button class="pi" data-a="filtro" data-v="fumetti">Cerca fra i fumetti</button>' }
+    if (v === 'attesa' || v === null) return tit + `<p class="m">${k === 'fumetti' ? 'Cerco... Per i nomi più famosi ci vuole qualche secondo.' : 'Cerco...'}</p>`
     if (!Array.isArray(v)) {
       if (v.er === 'senza') return tit + '<p class="m">Per film e serie TV serve la chiave TheTVDB.</p><button class="ln" data-a="vai" data-v="imp">Vai alle impostazioni</button>'
       return tit + `<p class="m">${ERR[v.er] || ERR.fonte}</p><button class="ln" data-a="riprova">Riprova</button>`
     }
     if (!v.length) { vuoti++; return tutto ? '' : tit + '<p class="m">Nessun titolo con questo nome.</p>' }
     const l = (tutto ? v.slice(0, 6) : v).map(scheda).filter(Boolean)
-    return tit + `<div class="gr">${l.map(x => { const m = T.get(x.id) || (x.k === 'serie' ? [...T.values()].find(z => z.k === 'serie' && z.tv?.[0] === x.tv[0]) : null); return tess(x, [x.y || '', k === 'fs' ? NK[x.k] : x.film ? 'film' : x.forma || x.paese || '', m ? NS[m.s] : ''].filter(Boolean).join(', ')).replace('data-a="scheda"', 'data-a="apri"') }).join('')}</div>`
+    return tit + `<div class="gr">${l.map(x => { const m = T.get(x.id) || (x.k === 'serie' ? [...T.values()].find(z => z.k === 'serie' && z.tv?.[0] === x.tv[0]) : null); return tess(x, [anniF(x), k === 'fs' ? NK[x.k] : x.film ? 'film' : x.forma || x.paese || '', x.k === 'fumetti' && (x.n || x.us) ? tanti(x, x.n || x.us) : '', m ? NS[m.s] : ''].filter(Boolean).join(', ')).replace('data-a="scheda"', 'data-a="apri"') }).join('')}</div>`
   }).join('')
   return h + (tutto && vuoti === ks.length ? '<p class="m" style="margin-top:16px">Nessun titolo con questo nome.</p>' : '') + `<p class="m" style="margin:22px 0 0">Non lo trovi?</p><button class="ln" data-a="vai" data-v="mano">Aggiungilo a mano</button>`
 }
@@ -738,7 +808,7 @@ let giro = false
 async function aggiornaFonti() {
   if (giro || !navigator.onLine) return; giro = true
   try {
-    const ora = Date.now(), l = [...T.values()].filter(x => { const o = ogni(x); return o && ora - (x.agg || 0) > o * 36e5 && (x.k === 'manga' || M.chiave && x.tv) || !x.agg && x.k !== 'fumetti' && !x.man && (x.k === 'manga' || M.chiave && (x.tv || x.film)) }).sort((a, b) => (a.agg || 0) - (b.agg || 0)).slice(0, 60)
+    const ora = Date.now(), l = [...T.values()].filter(x => { const o = ogni(x); return o && ora - (x.agg || 0) > o * 36e5 && (x.k === 'manga' || x.k === 'fumetti' || M.chiave && x.tv) || !x.agg && x.k !== 'fumetti' && !x.man && (x.k === 'manga' || M.chiave && (x.tv || x.film)) }).sort((a, b) => (a.agg || 0) - (b.agg || 0)).slice(0, 60)
     for (const x of l) { try { applica(x.id, await arricchisci(x, !!x.agg), true) } catch (er) { if (['rete', 'troppe', 'chiave', 'senza'].includes(er.tipo)) { if (er.tipo !== 'chiave') break } else if (T.has(x.id)) { x.agg = ora } } await new Promise(ok => setTimeout(ok, 350)) }
     if (l.length && !fo && !staScrivendo() && ['home', 'nov', 'liste'].includes(R.p)) disegna()
     // copertine che mancano ancora, per esempio dopo un ripristino
@@ -772,7 +842,7 @@ const AZ = {
   pref(d) { const x = T.get(d.id); x.pref = x.pref ? 0 : 1; M.dopoCopia++; scrivi({ put: [x], meta: true }).catch(nonSalvato); disegna() },
   inpari(d) { const x = T.get(d.id); if (x.pm === x.p && x.pm != null) delete x.pm; else x.pm = x.p; scrivi({ put: [x] }).catch(nonSalvato); disegna() },
   trama() { $('trama').classList.add('tutta'); $('tuttaT').hidden = true },
-  filtro(d) { filtro = d.v; disegna() }, riprova() { cerca(true) }, anno(d) { annoS = d.v; disegna() },
+  filtro(d) { filtro = d.v; disegna(); if (d.v === 'fumetti' && C.fumetti === 'fermo') cercaF() }, riprova() { filtro === 'fumetti' ? cercaF() : cerca(true) }, anno(d) { annoS = d.v; disegna() },
   async copia() {
     // iPhone accetta la condivisione solo subito dopo il tocco: se la preparazione e' stata lunga, si ritenta con il file pronto
     const f = pronta || new File([await faiCopia()], `segnalibro-${giorno()}.json`, { type: 'application/json' }); pronta = null; let ok = false

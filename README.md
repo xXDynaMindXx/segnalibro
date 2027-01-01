@@ -14,8 +14,20 @@ Qui c'è solo l'app vuota. Liste, voti, note e chiavi restano sul telefono di ch
 
 L'indirizzo non va cambiato: con un indirizzo nuovo l'app riparte vuota.
 
+## Ricerca dei fumetti
+
+Il Grand Comics Database non risponde alle pagine web. `ponte/worker.js` fa da passaggio e gira gratis su Cloudflare Workers.
+
+1. Crea un account gratuito su [comics.org](https://www.comics.org/accounts/register/).
+2. Su [dash.cloudflare.com](https://dash.cloudflare.com) crea un Worker, sostituisci il suo codice con quello di `ponte/worker.js` e pubblica.
+3. Nelle impostazioni del Worker aggiungi due segreti: `GCD_EMAIL` e `GCD_PASSWORD`. Mai qui.
+4. Apri l'indirizzo che finisce con `workers.dev`: deve dire `tutto a posto`.
+5. Scrivi quell'indirizzo in `PONTE`, in `src/fonti.js`. Se è vuoto, i fumetti si aggiungono solo a mano.
+
+Il sito accetta poche richieste, circa 200 all'ora con l'account: per questo i fumetti si cercano solo dal loro filtro e le anteprime sono al massimo 9 per ricerca.
+
 ## Fonti e licenze
 
 - `elenco.json` deriva da [anime-offline-database](https://github.com/cedya77/anime-offline-database) e [Fribb/anime-lists](https://github.com/Fribb/anime-lists) ed è sotto [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-- Film, serie TV e trame: [TheTVDB](https://thetvdb.com). Manga: [MangaBaka](https://mangabaka.org). I fumetti si aggiungono a mano.
+- Film, serie TV e trame: [TheTVDB](https://thetvdb.com). Manga: [MangaBaka](https://mangabaka.org). Fumetti: [Grand Comics Database](https://www.comics.org), CC BY-SA 4.0.
 - Caratteri [Barlow](https://github.com/jpt/barlow), SIL Open Font License 1.1.

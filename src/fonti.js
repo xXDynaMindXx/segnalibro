@@ -1,4 +1,4 @@
-// ---------- fonti: elenco anime (nell'app), TheTVDB, MangaBaka. I fumetti si aggiungono a mano
+// ---------- fonti: elenco anime (nell'app), TheTVDB, MangaBaka, Grand Comics Database (col ponte)
 class Errore extends Error { constructor(tipo, m) { super(m || tipo); this.tipo = tipo } }
 async function prendi(u, o = {}) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), o.attesa || 15000)
@@ -137,10 +137,68 @@ async function cercaManga(q, signal) {
   return (r.data || []).filter(d => d.state === 'active' && d.type !== 'novel' && d.content_rating !== 'pornographic').map((d, i) => { const x = daManga(d), n = [norm(x.t), norm(x.o || ''), ...(d.titles || []).map(t => norm(t.title))], po = d.popularity?.global?.current; return [(n.includes(k) ? 40 : n.some(z => z.startsWith(k)) ? 20 : 0) + (po ? Math.max(0, 25 - Math.log2(po) * 2) : 0) - i * .8, x] }).sort((a, b) => b[0] - a[0]).map(a => a[1])
 }
 
+// ---- Fumetti: il sito non accetta chiamate dalle pagine web, serve il ponte
+const PAESI = { it: 'Italia', us: 'Stati Uniti', fr: 'Francia', gb: 'Regno Unito', es: 'Spagna', de: 'Germania', be: 'Belgio', br: 'Brasile', jp: 'Giappone', ca: 'Canada', nl: 'Paesi Bassi', ar: 'Argentina', mx: 'Messico', se: 'Svezia', dk: 'Danimarca', no: 'Norvegia', fi: 'Finlandia', pt: 'Portogallo', au: 'Australia' }
+const PONTE = ''        // indirizzo del Worker di ponte/worker.js; vuoto = fumetti solo a mano
+const ponte = p => PONTE + p
+const ART = /^(il|lo|la|l|i|gli|le|the|a|an|un|uno|una|les|el|los|las|der|die|das|de|het|o|os|as) /
+const ordine = s => norm(String(s).replace(/['’]/g, ' ')).replace(ART, '')
+const PAG = new Map()
+function paginaF(t, n, signal) {
+  const k = n + '|' + t; if (PAG.has(k)) return PAG.get(k)
+  const r = prendi(ponte(`/cerca?q=${encodeURIComponent(t)}&p=${n}`), { signal, attesa: 25000 }).then(d => ({ tot: d.count || 0, l: d.results || [] })); PAG.set(k, r); r.catch(() => PAG.delete(k)); return r
+}
+// Il sito trova chi contiene il testo e lo da' in ordine alfabetico, 50 per pagina: per "Batman" sono 76 pagine.
+// Se sono poche si leggono tutte, altrimenti si cerca (6 alla volta) la pagina dove i nomi cominciano proprio cosi'
+async function tutteF(t, signal) {
+  const P = n => paginaF(t, n, signal), una = await P(1), N = Math.ceil(una.tot / 50), insieme = async ns => (await Promise.all(ns.map(P))).flatMap(z => z.l)
+  if (N <= 9) return una.l.concat(await insieme([2, 3, 4, 5, 6, 7, 8, 9].filter(n => n <= N)))
+  const k = ordine(t), prima = z => z.l.filter(x => ordine(x.name) < k).length > z.l.length / 2        // a maggioranza: qualche nome e' fuori posto
+  let a = 1, b = N + 1        // la pagina a viene prima, la b no
+  if (!prima(una)) b = 1
+  while (b - a > 1) { const d = b - a, ns = [...new Set([1, 2, 3, 4, 5, 6].map(i => a + Math.round(d * i / 7)))].filter(n => n > a && n < b), z = await Promise.all(ns.map(P)); for (const [i, n] of ns.entries()) if (prima(z[i])) a = n; else { b = n; break } }
+  const da = Math.max(1, b - 1); return una.l.concat(await insieme([0, 1, 2, 3].map(i => da + i).filter(n => n > 1 && n <= N)))
+}
+const ALIAS = [[/\bspider ?man\b/i, 'Spider-Man'], [/\bx ?men\b/i, 'X-Men'], [/\bant ?man\b/i, 'Ant-Man'], [/\bx ?force\b/i, 'X-Force'], [/\bshe ?hulk\b/i, 'She-Hulk']]
+async function cercaFumetti(q, signal) {
+  q = q.replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim(); for (const [a, b] of ALIAS) q = q.replace(a, b)
+  let l = await tutteF(q, signal)
+  const w = q.split(/[\s:,.–-]+/).filter(Boolean)
+  if (!l.length && w.length > 1) {        // "batman anno uno" si chiama "Batman: Anno uno"
+    const v = []; for (let i = 1; i < Math.min(w.length, 4); i++) for (const s of [': ', ' - ']) v.push(w.slice(0, i).join(' ') + s + w.slice(i).join(' '))
+    l = (await Promise.all([...new Set(v)].filter(t => t !== q).map(t => paginaF(t, 1, signal)))).flatMap(z => z.l)
+    if (!l.length) {        // ultima prova: la parola piu' rara, tenendo solo chi le contiene tutte
+      const ps = [...new Set(w.filter(x => x.length > 3))].sort((a, b) => b.length - a.length).slice(0, 3), z = await Promise.all(ps.map(t => paginaF(t, 1, signal))), i = z.reduce((m, x, i) => x.tot < z[m].tot ? i : m, 0), nn = w.map(norm)
+      if (z.length && z[i].tot && z[i].tot <= 400) { const r = [...z[i].l]; for (let n = 2; n <= Math.ceil(z[i].tot / 50); n++) r.push(...(await paginaF(ps[i], n, signal)).l); l = r.filter(x => { const s = norm(x.name); return nn.every(a => s.includes(a)) }) }
+    }
+  }
+  const k = ordine(q), visti = new Map()
+  for (const d of l) {
+    const id = +(d.api_url?.match(/series\/(\d+)/) || [])[1]; if (!id || visti.has(id)) continue
+    const n = contaF(d), s = ordine(d.name.replace(/\s*\[.*$/, '') || d.name), fin = !!d.year_ended
+    const p = (s === k ? 45 : s.startsWith(k + ' ') ? 20 : (' ' + s).includes(' ' + k + ' ') ? 8 : 0) + ({ it: 30, us: 16, gb: 6, fr: 3, be: 3 }[d.country] || 0) + Math.min(14, 2 * Math.log2(n + 1))
+    visti.set(id, [p, { id: 'g' + id, k: 'fumetti', t: d.name, y: d.year_began || 0, y2: d.year_ended || 0, n: fin ? n : 0, us: fin ? 0 : n, s: '', p: 0, v: 0, q: '', gen: [], paese: PAESI[d.country] || (d.country || '').toUpperCase(), albi: (d.active_issues || []).slice(0, 3).map(z => +(z.match(/issue\/(\d+)/) || [])[1]).filter(Boolean) }])
+  }
+  return [...visti.values()].sort((a, b) => b[0] - a[0] || a[1].y - b[1].y).slice(0, 60).map(a => a[1])
+}
+// le copertine alternative dello stesso numero contano una volta
+const contaF = d => new Set((d.issue_descriptors || []).map(z => z.replace(/\s*\[.*$/, '').trim())).size || d.active_issues?.length || 0
+// la copertina sta nell'albo: si chiede solo per i risultati che si vedono
+const ALB = new Map()
+async function copertinaF(x) {
+  if (!PONTE || !x.albi?.length) return ''
+  if (!ALB.has(x.id)) { const r = (async () => { for (const i of x.albi) { const d = await prendi(ponte('/albo?id=' + i), { attesa: 25000 }); if (/^https:\/\/files1\.comics\.org\//.test(d.cover)) return d.cover } return '' })(); ALB.set(x.id, r); r.catch(() => ALB.delete(x.id)) }
+  return ALB.get(x.id)
+}
+
 // ---------- dettagli dopo l'aggiunta e aggiornamenti periodici. Cambia solo cio' che viene dalla fonte
 async function arricchisci(x, fresco) {
   const n = {}
   if (x.k === 'manga' && /^m\d/.test(x.id)) { const d = daManga((await prendi(MB + x.id.slice(1))).data); Object.assign(n, { nt: d.nt, us: d.us, gen: d.gen, trama: d.trama, tl: d.tl, c: d.c, c2: d.c2 }) }
+  else if (x.k === 'fumetti' && /^g\d/.test(x.id) && PONTE) {
+    if (!x.c) { const c = await copertinaF(x); if (c) n.c = c }
+    if (fresco) { const d = await prendi(ponte('/serie?id=' + x.id.slice(1)), { attesa: 25000 }), q = contaF(d); n.n = d.year_ended ? q : 0; n.us = d.year_ended ? 0 : q; n.y2 = d.year_ended || 0 }
+  }
   else if (x.tv && M.chiave) {
     if (!x.trama || x.tl === 'eng' || x.k !== 'anime' && !x.tl) Object.assign(n, await trama(x))
     if (x.k === 'film') { const d = (await tv(`/movies/${x.tv[0]}/extended?short=true`)).data; if (d.runtime) n.dur = d.runtime; n.gen = (d.genres || []).map(g => GENT[g.name] || g.name); if (d.first_release?.date) n.esce = d.first_release.date.slice(0, 10) }
@@ -158,7 +216,7 @@ async function arricchisci(x, fresco) {
 // quanto spesso riguardare una scheda, in ore; 0 = mai
 function ogni(x) {
   if (x.man || unico(x) && !(x.esce > giorno())) return 0
-  if (x.k === 'fumetti') return 0
+  if (x.k === 'fumetti') return PONTE && x.s === 'corso' && /^g\d/.test(x.id) && !x.n ? 24 * 7 : 0
   if (x.s === 'corso') return 12
   if (x.s === 'iniziare') return prossimo(x) || x.att || x.k === 'serie' && !x.n ? 24 : 24 * 30
   if (x.s === 'completati' && x.k === 'serie') return 24 * 7
@@ -177,7 +235,7 @@ async function piccola(blob, lato = 400) {
   } finally { URL.revokeObjectURL(u) }
 }
 async function scaricaCopertina(x) {
-  const vie = [x.c, x.c2].filter(Boolean)
+  const vie = [x.c, x.c2, PONTE && /^https:\/\/files1\.comics\.org\//.test(x.c) && ponte('/img?u=' + encodeURIComponent(x.c))].filter(Boolean)
   for (const u of vie) try {
     const r = await fetch(u, { mode: 'cors', cache: 'no-store', signal: AbortSignal.timeout?.(20000) }); if (!r.ok) continue
     const b = await r.blob(); if (b.size > 2e7) continue

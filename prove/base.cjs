@@ -25,14 +25,20 @@ function tvdb(u, q, o) {
 }
 const MEM = '/tmp/mb'; fs.mkdirSync(MEM, { recursive: true })
 const vero = u => { const f = path.join(MEM, encodeURIComponent(u).slice(-150)); if (!fs.existsSync(f)) fs.writeFileSync(f, execFileSync('curl', ['-s', '-m', '20', u])); return fs.readFileSync(f) }
+// il ponte vero (ponte/worker.js) gira qui dentro; le risposte del sito dei fumetti restano in MEM
+const WORKER = import('data:text/javascript;base64,' + fs.readFileSync(path.join(SITO, 'ponte/worker.js')).toString('base64')).then(m => m.default), fetch0 = globalThis.fetch
+globalThis.fetch = async (u, x) => !String(u).includes('comics.org') ? fetch0(u, x) : new Response(vero(String(u)), { headers: { 'content-type': /files1/.test(u) ? 'image/jpeg' : 'application/json' } })
+const conPonte = p => { const h = fs.readFileSync(path.join(SITO, 'index.html'), 'utf8').replace(/const PONTE = '[^']*'/, `const PONTE = '${p}'`), c = h.match(/<script>([\s\S]*)<\/script>/)[1]; return h.replace(/'sha256-[^']+'/, () => `'sha256-${require('crypto').createHash('sha256').update(c).digest('base64')}'`) }
 async function apri(o = {}) {
-  const s = o.s || await server(), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' })
+  const s = o.s || await server(); if (!o.s) s.cambia = { '/': conPonte(o.ponte || '') }
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' })
   const c = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, acceptDownloads: true, serviceWorkers: o.sw ? 'allow' : 'block', locale: 'it-IT' })
   const err = [], rete = { n: [] }; o.rete = rete
   await c.route(u => u.hostname !== '127.0.0.1', async r => {
     const u = new URL(r.request().url()); rete.n.push(u.href); if (o.senza) return r.abort()
     if (u.hostname === 'api4.thetvdb.com') return r.fulfill(tvdb(u, r.request(), o))
     if (u.hostname === 'api.mangabaka.org') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: vero(u.href) })
+    if (u.hostname === 'ponte.prova') { const w = await (await WORKER).fetch(new Request(u.href, { headers: { Origin: 'https://xxdynamindxx.github.io' } }), {}); (o.chiesteF ||= []).push(u.pathname + u.search); return r.fulfill({ status: w.status, headers: { 'content-type': w.headers.get('content-type'), 'access-control-allow-origin': '*' }, body: Buffer.from(await w.arrayBuffer()) }) }
     if (o.vere && !/\/[ps]\/\d/.test(u.pathname)) { let b; try { b = vero(u.href) } catch { return r.abort() } return r.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: b }) }
     return r.fulfill({ status: 200, contentType: 'image/png', headers: o.noCors ? { 'access-control-allow-origin': 'https://altro.it' } : { 'access-control-allow-origin': '*' }, body: JPG })
   })

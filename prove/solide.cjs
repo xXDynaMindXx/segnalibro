@@ -27,8 +27,18 @@ prova('novità', async ({ p, A, nav, cerca, salva, chiave, db }) => {
   await p.waitForTimeout(2500); await p.reload(); await p.waitForTimeout(2200); vale('una volta sola', (await db('meta'))[0].novita.length, 1)
   SERIE[200].ep.push({ seasonNumber: 3, number: 1, aired: gg(-1), runtime: 40 }); await passa('t200:2', { agg: 1 }); await p.reload(); await p.waitForFunction(() => document.querySelector('.tn i')?.textContent === '2', null, { timeout: 9000 }); await A('vai', 'nov').click(); vale('stagione nuova', await p.locator('.no span small').first().textContent(), 'Stagione 3 disponibile'); await p.locator('.no').first().click(); await p.waitForSelector('.ov [data-a="f-sta"]'); vale('propone la stagione 3', await p.textContent('.ov [data-a="f-sta"][aria-pressed=true]'), '3')
 }),
+prova('fumetti col ponte', async ({ p, A, nav, salva, db, o }) => {
+  const T1 = { timeout: 60000 }, primi = async (q, n) => { await p.fill('#cerca', q); await p.waitForTimeout(1000); await p.waitForFunction(() => !/Cerco/.test(document.getElementById('ris').textContent), null, T1); return (await p.locator('#ris .ti').allTextContents()).slice(0, n) }
+  await nav('piu'); await p.fill('#cerca', 'watchmen'); await p.waitForTimeout(1500); vale('da Tutto il sito dei fumetti non viene chiamato', o.chiesteF || [], [])
+  await p.locator('#ris [data-a=filtro][data-v=fumetti]').click(); const t = p.locator('#ris .ti', { hasText: /^Watchmen.*1986-1987, Stati Uniti, 12 numeri/ }).first(); await t.waitFor(T1); await t.locator('img').waitFor(T1); await t.click(); await A('f-s', 'completati').click(); await salva(); await p.waitForTimeout(2500)
+  const x = (await db('titoli'))[0]; vale('fumetto, con copertina', [x.t, x.y, x.y2, x.paese, x.n, x.p, /files1\.comics\.org/.test(x.c)], ['Watchmen', 1986, 1987, 'Stati Uniti', 12, 12, true]); vale('copertina sul telefono', (await db('copertine')).length, 1)
+  vale('anteprime: al massimo 9 serie', new Set(o.chiesteF.filter(u => u.startsWith('/albo'))).size <= 27, true)
+  await nav('piu'); vale('Batman: prima quelli italiani', (await primi('batman', 2)).every(z => /^BatmanBatman.*Italia/.test(z)), true)
+  vale('Tex: prima la serie principale', /^Tex \[Tex Gigante.*1958, Italia, \d+ numeri/.test((await primi('tex', 1))[0].replace(/^(.+?)\1/, '$1')), true)
+  vale('apostrofo dell\'iPhone', /^L'Uomo Ragno.*Italia/.test((await primi('l’uomo ragno', 1))[0]), true)
+}, { ponte: 'https://ponte.prova' }),
 prova('fumetti a mano', async ({ p, A, nav, salva, db }) => {
-  await nav('piu'); await A('filtro', 'fumetti').first().click(); vale('fumetti: invito ad aggiungere a mano', await p.locator('#ris button').allTextContents(), ['Aggiungi un fumetto']); await p.fill('#cerca', 'Watchmen'); await p.waitForTimeout(900); await p.locator('#ris [data-v=mano]').click(); vale('titolo gia\' scritto', await p.inputValue('#mt'), 'Watchmen'); await A('salvamano').click(); await salva(); vale('fumetto salvato', (await db('titoli')).map(x => [x.k, x.t]), [['fumetti', 'Watchmen']])
+  await nav('piu'); await A('filtro', 'fumetti').first().click(); vale('senza ponte: invito ad aggiungere a mano', await p.locator('#ris button').allTextContents(), ['Aggiungi un fumetto']); await p.fill('#cerca', 'Watchmen'); await p.waitForTimeout(900); await p.locator('#ris [data-v=mano]').click(); vale('titolo gia\' scritto', await p.inputValue('#mt'), 'Watchmen'); await A('salvamano').click(); await salva(); vale('fumetto salvato', (await db('titoli')).map(x => [x.k, x.t]), [['fumetti', 'Watchmen']])
   await nav('piu'); await A('filtro', 'tutto').first().click(); await p.fill('#cerca', 'zzqxwv kjhgq'); await p.waitForFunction(() => !/Cerco/.test(document.getElementById('ris').textContent), null, { timeout: 15000 }); vale('in Tutto niente sezione fumetti', await p.locator('#ris h2', { hasText: 'Fumetti' }).count(), 0)
 }),
 prova('anime in onda', async ({ p, A, id, nav, cerca, salva, chiave, db }) => {

@@ -8,7 +8,7 @@ const SB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14v20l-7-5
 const VERSIONE = '/*VERSIONE*/'
 
 let R = { p: 'home' }, mondo = 'am', tipo = 'anime', st = 'iniziare', filtro = 'tutto', lente = false, cercaL = '', solo = false, caso = null, annoS = 'sempre', avvisoV = false
-const C = { q: '', anime: null, manga: null, fs: null }      // la ricerca in Aggiungi resta com'era
+const C = { q: '', anime: null, manga: null, fs: null, fumetti: null }      // la ricerca in Aggiungi resta com'era
 const VISTI = new Map()                                                    // schede trovate ma non ancora aggiunte
 const scheda = id => T.get(id) || VISTI.get(id)
 const ricorda = l => { for (const x of l) if (!T.has(x.id)) VISTI.set(x.id, x); return l }
@@ -16,6 +16,7 @@ const mioMondo = x => mondoDi(x) === mondo
 
 // ---- copertine
 const URLS = new Map(), inCorso = new Set()
+let copF = 0        // anteprime dei fumetti chieste in questa ricerca: al massimo 9
 const cop = x => `<span class="co${x.c || T.has(x.id) ? '' : ' v'}" data-cop="${e(x.id)}"><b>${e(nome(x))}</b></span>`
 function mettiImg(el, u) { if (!el.isConnected) return; const i = new Image(); i.alt = ''; i.decoding = 'async'; i.onload = () => { if (!el.querySelector('img')) { el.append(i); el.classList.remove('v') } }; i.onerror = () => { const x = scheda(el.dataset.cop) || fo?.x; if (x?.c && u !== x.c && u[0] !== 'b') mettiImg(el, x.c); else el.classList.add('v') }; i.src = u }
 async function disegnaCop(el) {
@@ -24,6 +25,7 @@ async function disegnaCop(el) {
     if (!URLS.has(id)) { const c = await prom(db.transaction('copertine').objectStore('copertine').get(id)).catch(() => null); if (c && !URLS.has(id)) URLS.set(id, URL.createObjectURL(new Blob([c.b], { type: c.t }))) }
     if (URLS.has(id)) return mettiImg(el, URLS.get(id))
   }
+  if (!x.c && !T.has(id) && x.k === 'fumetti' && (ALB.has(x.id) || copF++ < 9)) { const c = await copertinaF(x).catch(() => ''); if (c) x.c = c }
   if (x.c) mettiImg(el, !T.has(id) && x.mini || x.c); else el.classList.add('v')
 }
 const occhio = new IntersectionObserver(l => { for (const o of l) if (o.isIntersecting) { occhio.unobserve(o.target); disegnaCop(o.target) } }, { rootMargin: '300px' })
@@ -40,7 +42,8 @@ async function salvaCopertina(x) {
 // ---- pezzi
 const stato = x => x.s ? NS[x.s] : ''
 const genere = x => x.film ? 'Anime, film' : x.k === 'anime' && x.forma ? 'Anime, ' + x.forma : x.k === 'manga' && x.forma ? x.forma[0].toUpperCase() + x.forma.slice(1) : NK[x.k]
-const sotto = x => [x.st ? 'Stagione ' + x.st : '', x.y || '', genere(x), x.paese || ''].filter(Boolean).join(', ')
+const anniF = x => x.k === 'fumetti' && x.y && x.y2 && x.y2 !== x.y ? x.y + '-' + x.y2 : x.y || ''
+const sotto = x => [x.st ? 'Stagione ' + x.st : '', anniF(x), genere(x), x.paese || ''].filter(Boolean).join(', ')
 function punto(x) {
   if (unico(x)) return x.esce && x.esce > giorno() ? 'Esce il ' + dataBreve(x.esce) : ''
   const t = totale(x), u = usciti(x)
@@ -108,7 +111,7 @@ const SCH = {
     const g = Object.entries(gen).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = Math.max(1, ...mesi), perK = Object.keys(NK).map(k => [NK[k], fin.filter(x => x.k === k).length]).filter(a => a[1]), ore = Math.round(min / 60), b = (v, t) => v > 0 ? `<div><b>${v.toLocaleString('it-IT')}</b>${t}</div>` : ''
     return `${indietro('Statistiche')}${pill(annoS, [['sempre', 'Sempre'], ...anni.map(a => [a, a])], 'anno')}<h2>${annoS === 'sempre' ? 'In tutto' : 'Nel ' + annoS}</h2><div class="nb">${b(ore, ore === 1 ? 'ora guardata' : 'ore guardate')}${b(n.ep, n.ep === 1 ? 'episodio' : 'episodi')}${b(n.film, 'film')}${b(n.cap, n.cap === 1 ? 'capitolo' : 'capitoli')}${b(n.vol, n.vol === 1 ? 'volume' : 'volumi')}${b(n.num, n.num === 1 ? 'albo' : 'albi')}${b(fin.length, fin.length === 1 ? 'completato' : 'completati')}${vt.length ? `<div><b>${virg(+(vt.reduce((s, x) => s + x.v, 0) / vt.length).toFixed(1))}</b>voto medio</div>` : ''}</div>${!fin.length && !min && !Object.values(n).some(v => v) ? '<p class="m">Ancora niente da contare.</p>' : ''}${perK.length ? `<h2>Completati per tipo</h2>${perK.map(([k, v]) => `<div class="st"><span>${k}</span><span>${v}</span><div class="ba"><i style="width:${v / fin.length * 100}%"></i></div></div>`).join('')}` : ''}${annoS !== 'sempre' && mx && mesi.some(v => v) ? `<h2>Completati per mese</h2><div class="mesi">${mesi.map((v, i) => `<div aria-label="${MESI[i]}: ${v}"><em>${v || ''}</em><i style="height:${Math.round(v / mx * 90)}px"></i>${MESI[i][0].toUpperCase()}</div>`).join('')}</div>` : ''}${g.length ? `<h2>Generi dei completati</h2>${g.map(([k, v]) => `<div class="st"><span>${e(k)}</span><span>${v}</span><div class="ba"><i style="width:${v / g[0][1] * 100}%"></i></div></div>`).join('')}` : ''}<p class="cr" style="margin-top:20px">Le ore sono una stima, dalla durata media degli episodi. ${annoS === 'sempre' ? '' : 'I titoli senza data non sono contati negli anni.'}</p>`
   },
-  imp: () => `${indietro('Impostazioni')}<h2 style="margin-top:8px">I tuoi dati</h2><p class="m">Stanno solo su questo telefono: ${T.size} titoli. ${M.copia ? `Ultima copia: ${quando(giorno(new Date(M.copia)))}.` : 'Non hai ancora fatto una copia.'}</p><div class="bu2"><button class="bu" data-a="copia">Salva copia</button><button class="bu" data-a="ripristina">Ripristina</button></div><p class="cr" style="margin-top:10px">Nella copia ci sono liste, voti, note e profilo. La chiave non c'è, e le copertine si riscaricano da sole.</p><h2>Chiave TheTVDB</h2><p class="m">Serve per film e serie TV, e per le trame italiane degli anime. Resta su questo telefono.</p><input id="chiave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave TheTVDB" placeholder="${M.chiave ? 'Chiave salvata' : 'Incolla qui la chiave'}"><div class="bu2"><button class="bu" data-a="chiave">Salva e prova</button>${M.chiave ? '<button class="bu" data-a="viachiave">Togli</button>' : ''}</div><p id="esitoC" role="status" style="margin-top:10px"></p><h2>Crediti</h2><div class="cr"><ul><li>Anime: <a href="https://github.com/cedya77/anime-offline-database" target="_blank" rel="noopener">anime-offline-database</a> e <a href="https://github.com/Fribb/anime-lists" target="_blank" rel="noopener">Fribb/anime-lists</a>, con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. L'elenco ridotto è <a href="elenco.json" target="_blank" rel="noopener">scaricabile</a>.</li><li>Film, serie e trame: metadata provided by <a href="https://thetvdb.com" target="_blank" rel="noopener">TheTVDB</a>. Please consider adding missing information or subscribing.</li><li>Manga: <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a> e le sue fonti.</li></ul></div><p class="cr" style="margin-top:18px">Segnalibro ${VERSIONE}${EL ? `, elenco anime del ${dataBreve(EL.v)}` : ''}</p>`,
+  imp: () => `${indietro('Impostazioni')}<h2 style="margin-top:8px">I tuoi dati</h2><p class="m">Stanno solo su questo telefono: ${T.size} titoli. ${M.copia ? `Ultima copia: ${quando(giorno(new Date(M.copia)))}.` : 'Non hai ancora fatto una copia.'}</p><div class="bu2"><button class="bu" data-a="copia">Salva copia</button><button class="bu" data-a="ripristina">Ripristina</button></div><p class="cr" style="margin-top:10px">Nella copia ci sono liste, voti, note e profilo. La chiave non c'è, e le copertine si riscaricano da sole.</p><h2>Chiave TheTVDB</h2><p class="m">Serve per film e serie TV, e per le trame italiane degli anime. Resta su questo telefono.</p><input id="chiave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave TheTVDB" placeholder="${M.chiave ? 'Chiave salvata' : 'Incolla qui la chiave'}"><div class="bu2"><button class="bu" data-a="chiave">Salva e prova</button>${M.chiave ? '<button class="bu" data-a="viachiave">Togli</button>' : ''}</div><p id="esitoC" role="status" style="margin-top:10px"></p><h2>Crediti</h2><div class="cr"><ul><li>Anime: <a href="https://github.com/cedya77/anime-offline-database" target="_blank" rel="noopener">anime-offline-database</a> e <a href="https://github.com/Fribb/anime-lists" target="_blank" rel="noopener">Fribb/anime-lists</a>, con licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. L'elenco ridotto è <a href="elenco.json" target="_blank" rel="noopener">scaricabile</a>.</li><li>Film, serie e trame: metadata provided by <a href="https://thetvdb.com" target="_blank" rel="noopener">TheTVDB</a>. Please consider adding missing information or subscribing.</li><li>Manga: <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a> e le sue fonti.</li>${PONTE ? '<li>Fumetti: <a href="https://www.comics.org" target="_blank" rel="noopener">Grand Comics Database</a>, licenza CC BY-SA 4.0.</li>' : ''}</ul></div><p class="cr" style="margin-top:18px">Segnalibro ${VERSIONE}${EL ? `, elenco anime del ${dataBreve(EL.v)}` : ''}</p>`,
   chi: () => `${indietro('Il tuo profilo')}<label>Nome<input id="nome" maxlength="40" autocomplete="off" value="${e(M.nome)}"></label><label>La tua frase<input id="frase" maxlength="120" autocomplete="off" value="${e(M.frase)}"></label><div class="bu2"><button class="bu" data-a="foto" data-v="ritratto">${M.ritratto ? 'Cambia foto' : 'Scegli una foto'}</button><button class="bu" data-a="foto" data-v="sfondo">${M.sfondo ? 'Cambia sfondo' : 'Scegli uno sfondo'}</button></div>${M.ritratto || M.sfondo ? `<div class="bu2">${M.ritratto ? '<button class="ln" data-a="viafoto" data-v="ritratto">Togli la foto</button>' : '<span></span>'}${M.sfondo ? '<button class="ln" data-a="viafoto" data-v="sfondo">Togli lo sfondo</button>' : ''}</div>` : ''}<button class="bu a" data-a="salvachi">Salva</button>`,
   mano() {
     const x = R.id ? T.get(R.id) : null, k = x?.k || R.k || 'fumetti'
@@ -164,34 +167,43 @@ const radiceS = x => 't' + x.tv[0]
 const candidataStagione = (x, v, s) => metti({ id: radiceS(x) + (s ? ':' + s : ''), k: 'serie', t: x.t, o: x.o, it: x.it, y: x.y, s: '', p: 0, v: 0, q: '', c: v.c || x.c, c2: v.c, tv: x.tv, trama: x.trama, tl: x.tl, ...(s ? { st: s } : {}) }, v, s)
 
 // ---- aggiungi
-const gruppi = { anime: cercaAnime, manga: cercaManga, fs: cercaTv }        // per i fumetti non c'e' una fonte
+const gruppi = { anime: cercaAnime, manga: cercaManga, fs: cercaTv, ...(PONTE ? { fumetti: cercaFumetti } : {}) }
 const ERR = { rete: 'Non riesco a collegarmi. Controlla la connessione.', troppe: 'Troppe ricerche di fila: riprova fra un minuto.', chiave: 'TheTVDB non accetta la chiave. Controllala nelle impostazioni.', fonte: 'Questa fonte non risponde bene in questo momento.', manca: 'Questa fonte non risponde bene in questo momento.' }
 let ferma = null, tc = 0
+// i fumetti si cercano solo dal loro filtro: il sito accetta poche richieste e ogni ricerca ne usa varie
+function cercaF() {
+  const q = C.q.trim(), ac = ferma; if (!q || !ac || !gruppi.fumetti) return
+  const ok = l => { if (ac.signal.aborted) return; C.fumetti = Array.isArray(l) ? ricorda(l).map(x => x.id) : l; aggiornaRis() }
+  C.fumetti = 'attesa'; aggiornaRis(); copF = 0; if (q.length < 3) return ok([])
+  cercaFumetti(q, ac.signal).then(ok, er => { if (er.tipo !== 'fermata') ok({ er: er.tipo || 'fonte' }); if (!er.tipo) console.error(er) })
+}
 function cerca(subito) {
   const q = C.q.trim(); clearTimeout(tc); ferma?.abort()
-  for (const k in gruppi) C[k] = q ? 'attesa' : null
+  for (const k in gruppi) C[k] = q ? k === 'fumetti' && filtro !== 'fumetti' ? 'fermo' : 'attesa' : null
   aggiornaRis(); if (!q) return
   const ac = ferma = new AbortController(), ok = k => l => { if (ac.signal.aborted) return; C[k] = Array.isArray(l) ? ricorda(l).map(x => x.id) : l; aggiornaRis() }
   const fa = k => gruppi[k](q, ac.signal).then(ok(k), er => { if (er.tipo !== 'fermata') ok(k)({ er: er.tipo || 'fonte' }); if (!er.tipo) console.error(er) })
   tc = setTimeout(() => { fa('anime') }, subito ? 0 : 120)
   const t2 = setTimeout(() => { if (q.length < 2) { for (const k of ['manga', 'fs']) ok(k)([]); return } for (const k of ['manga', 'fs']) fa(k) }, subito ? 0 : 550)
-  ac.signal.addEventListener('abort', () => clearTimeout(t2))
+  let t3 = 0; if (filtro === 'fumetti' && gruppi.fumetti) t3 = setTimeout(cercaF, subito ? 0 : 900)
+  ac.signal.addEventListener('abort', () => { clearTimeout(t2); clearTimeout(t3) })
 }
 function risultati() {
-  if (filtro === 'fumetti') return '<p class="m" style="margin-top:16px">I fumetti si aggiungono a mano: titolo, anno, numero di albi e, se vuoi, una foto della copertina.</p><button class="pi" data-a="vai" data-v="mano">Aggiungi un fumetto</button>'
+  if (filtro === 'fumetti' && !PONTE) return '<p class="m" style="margin-top:16px">I fumetti si aggiungono a mano: titolo, anno, numero di albi e, se vuoi, una foto della copertina.</p><button class="pi" data-a="vai" data-v="mano">Aggiungi un fumetto</button>'
   if (!C.q.trim()) return `<p class="m" style="margin-top:16px">Scrivi il titolo in italiano, inglese o giapponese, poi scegli dalla copertina.</p><button class="ln" data-a="vai" data-v="mano">Aggiungi a mano</button>`
   const tutto = filtro === 'tutto', ks = tutto ? Object.keys(gruppi) : [filtro]
   let vuoti = 0
   const h = ks.map(k => {
     const v = C[k], tit = tutto ? `<h2 class="h4n">${GR[k][0]}${Array.isArray(v) && v.length > 6 ? `<button class="ln" data-a="filtro" data-v="${k}" style="min-height:30px">Tutti</button>` : ''}</h2>` : '<div style="height:16px"></div>'
-    if (v === 'attesa' || v === null) return tit + '<p class="m">Cerco...</p>'
+    if (v === 'fermo') { vuoti++; return tit + '<button class="pi" data-a="filtro" data-v="fumetti">Cerca fra i fumetti</button>' }
+    if (v === 'attesa' || v === null) return tit + `<p class="m">${k === 'fumetti' ? 'Cerco... Per i nomi più famosi ci vuole qualche secondo.' : 'Cerco...'}</p>`
     if (!Array.isArray(v)) {
       if (v.er === 'senza') return tit + '<p class="m">Per film e serie TV serve la chiave TheTVDB.</p><button class="ln" data-a="vai" data-v="imp">Vai alle impostazioni</button>'
       return tit + `<p class="m">${ERR[v.er] || ERR.fonte}</p><button class="ln" data-a="riprova">Riprova</button>`
     }
     if (!v.length) { vuoti++; return tutto ? '' : tit + '<p class="m">Nessun titolo con questo nome.</p>' }
     const l = (tutto ? v.slice(0, 6) : v).map(scheda).filter(Boolean)
-    return tit + `<div class="gr">${l.map(x => { const m = T.get(x.id) || (x.k === 'serie' ? [...T.values()].find(z => z.k === 'serie' && z.tv?.[0] === x.tv[0]) : null); return tess(x, [x.y || '', k === 'fs' ? NK[x.k] : x.film ? 'film' : x.forma || x.paese || '', m ? NS[m.s] : ''].filter(Boolean).join(', ')).replace('data-a="scheda"', 'data-a="apri"') }).join('')}</div>`
+    return tit + `<div class="gr">${l.map(x => { const m = T.get(x.id) || (x.k === 'serie' ? [...T.values()].find(z => z.k === 'serie' && z.tv?.[0] === x.tv[0]) : null); return tess(x, [anniF(x), k === 'fs' ? NK[x.k] : x.film ? 'film' : x.forma || x.paese || '', x.k === 'fumetti' && (x.n || x.us) ? tanti(x, x.n || x.us) : '', m ? NS[m.s] : ''].filter(Boolean).join(', ')).replace('data-a="scheda"', 'data-a="apri"') }).join('')}</div>`
   }).join('')
   return h + (tutto && vuoti === ks.length ? '<p class="m" style="margin-top:16px">Nessun titolo con questo nome.</p>' : '') + `<p class="m" style="margin:22px 0 0">Non lo trovi?</p><button class="ln" data-a="vai" data-v="mano">Aggiungilo a mano</button>`
 }
@@ -302,7 +314,7 @@ let giro = false
 async function aggiornaFonti() {
   if (giro || !navigator.onLine) return; giro = true
   try {
-    const ora = Date.now(), l = [...T.values()].filter(x => { const o = ogni(x); return o && ora - (x.agg || 0) > o * 36e5 && (x.k === 'manga' || M.chiave && x.tv) || !x.agg && x.k !== 'fumetti' && !x.man && (x.k === 'manga' || M.chiave && (x.tv || x.film)) }).sort((a, b) => (a.agg || 0) - (b.agg || 0)).slice(0, 60)
+    const ora = Date.now(), l = [...T.values()].filter(x => { const o = ogni(x); return o && ora - (x.agg || 0) > o * 36e5 && (x.k === 'manga' || x.k === 'fumetti' || M.chiave && x.tv) || !x.agg && x.k !== 'fumetti' && !x.man && (x.k === 'manga' || M.chiave && (x.tv || x.film)) }).sort((a, b) => (a.agg || 0) - (b.agg || 0)).slice(0, 60)
     for (const x of l) { try { applica(x.id, await arricchisci(x, !!x.agg), true) } catch (er) { if (['rete', 'troppe', 'chiave', 'senza'].includes(er.tipo)) { if (er.tipo !== 'chiave') break } else if (T.has(x.id)) { x.agg = ora } } await new Promise(ok => setTimeout(ok, 350)) }
     if (l.length && !fo && !staScrivendo() && ['home', 'nov', 'liste'].includes(R.p)) disegna()
     // copertine che mancano ancora, per esempio dopo un ripristino
@@ -336,7 +348,7 @@ const AZ = {
   pref(d) { const x = T.get(d.id); x.pref = x.pref ? 0 : 1; M.dopoCopia++; scrivi({ put: [x], meta: true }).catch(nonSalvato); disegna() },
   inpari(d) { const x = T.get(d.id); if (x.pm === x.p && x.pm != null) delete x.pm; else x.pm = x.p; scrivi({ put: [x] }).catch(nonSalvato); disegna() },
   trama() { $('trama').classList.add('tutta'); $('tuttaT').hidden = true },
-  filtro(d) { filtro = d.v; disegna() }, riprova() { cerca(true) }, anno(d) { annoS = d.v; disegna() },
+  filtro(d) { filtro = d.v; disegna(); if (d.v === 'fumetti' && C.fumetti === 'fermo') cercaF() }, riprova() { filtro === 'fumetti' ? cercaF() : cerca(true) }, anno(d) { annoS = d.v; disegna() },
   async copia() {
     // iPhone accetta la condivisione solo subito dopo il tocco: se la preparazione e' stata lunga, si ritenta con il file pronto
     const f = pronta || new File([await faiCopia()], `segnalibro-${giorno()}.json`, { type: 'application/json' }); pronta = null; let ok = false
